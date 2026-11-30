@@ -7,6 +7,7 @@ import AlbumMeta from '../components/AlbumMeta'
 import ErrorBanner from '../components/ErrorBanner'
 import AlbumDrawer from '../components/AlbumDrawer'
 import { useRankDialog } from '../components/RankDialog'
+import Accordion from '../components/Accordion'
 import { filterEntries, sortEntries, type ShortlistSort } from '../data/shortlistView'
 
 const SORT_KEY = 'lp-sortr:shortlist-sort'
@@ -41,6 +42,12 @@ export default function Shortlist() {
   const [query, setQuery] = useState('')
   const [{ sort, desc }, setOrder] = useState(loadSort)
   const inputRef = useRef<HTMLInputElement>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+
+  // Opening the panel puts the caret in the search box.
+  useEffect(() => {
+    if (filtersOpen) inputRef.current?.focus()
+  }, [filtersOpen])
 
   useEffect(() => {
     try {
@@ -56,6 +63,9 @@ export default function Shortlist() {
     inputRef.current?.focus()
   }
 
+  const sortLabel = ORDERS.find((o) => o.key === keyOf({ sort, desc }))!.label
+  const summary = query.trim() ? `“${query.trim()}” · ${sortLabel}` : sortLabel
+
   if (loading) return <p className="py-16 text-center text-muted">Loading…</p>
 
   return (
@@ -69,51 +79,59 @@ export default function Shortlist() {
         </p>
       ) : (
         <>
-          {/* Sort controls sit right of the search bar; below it on narrow screens. */}
-          <div className="mb-2 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative min-w-0 flex-1">
-              <input
-                ref={inputRef}
-                type="search"
-                className="input pr-10 [&::-webkit-search-cancel-button]:hidden"
-                placeholder="Search your shortlist…"
-                aria-label="Search your shortlist"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => e.key === 'Escape' && clear()}
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={clear}
-                  aria-label="Clear search"
-                  title="Clear search"
-                  className="absolute inset-y-0 right-2 my-auto grid size-7 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-fg"
+          <Accordion
+            title="Search & Sort"
+            summary={summary}
+            open={filtersOpen}
+            onToggle={() => setFiltersOpen((o) => !o)}
+            className="mb-2"
+          >
+            {/* Sort controls sit right of the search bar; below it on narrow screens. */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative min-w-0 flex-1">
+                <input
+                  ref={inputRef}
+                  type="search"
+                  className="input pr-10 [&::-webkit-search-cancel-button]:hidden"
+                  placeholder="Search your shortlist…"
+                  aria-label="Search your shortlist"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Escape' && clear()}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={clear}
+                    aria-label="Clear search"
+                    title="Clear search"
+                    className="absolute inset-y-0 right-2 my-auto grid size-7 place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-fg"
+                  >
+                    <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                      <path d="M4 4l8 8M12 4l-8 8" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+              <div className="relative shrink-0 self-start sm:self-auto">
+                <select
+                  aria-label="Sort shortlist"
+                  className="input cursor-pointer appearance-none py-2 pr-9 text-sm font-medium"
+                  value={keyOf({ sort, desc })}
+                  onChange={(e) => setOrder(ORDERS.find((o) => o.key === e.target.value)!.order)}
                 >
-                  <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                    <path d="M4 4l8 8M12 4l-8 8" />
-                  </svg>
-                </button>
-              )}
+                  {ORDERS.map((o) => (
+                    <option key={o.key} value={o.key}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <svg viewBox="0 0 16 16" className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M4 6l4 4 4-4" />
+                </svg>
+              </div>
             </div>
-            <div className="relative shrink-0 self-start sm:self-auto">
-              <select
-                aria-label="Sort shortlist"
-                className="input cursor-pointer appearance-none py-2 pr-9 text-sm font-medium"
-                value={keyOf({ sort, desc })}
-                onChange={(e) => setOrder(ORDERS.find((o) => o.key === e.target.value)!.order)}
-              >
-                {ORDERS.map((o) => (
-                  <option key={o.key} value={o.key}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <svg viewBox="0 0 16 16" className="pointer-events-none absolute inset-y-0 right-3 my-auto size-4 text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M4 6l4 4 4-4" />
-              </svg>
-            </div>
-          </div>
+          </Accordion>
 
           <p className="mb-4 text-sm text-muted empty:mb-6" aria-live="polite">
             {query.trim() && `${visible.length} of ${shortlist.length} album${shortlist.length === 1 ? '' : 's'}`}

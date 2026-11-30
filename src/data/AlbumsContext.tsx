@@ -10,6 +10,8 @@ interface AlbumsApi {
   shortlist: Entry[]
   /** Which list the album (or the same album from another source/edition) is in. */
   listOf(album: Album): ListName | null
+  /** 1-based position in the ranking, or null if the album isn't ranked. */
+  rankOf(album: Album): number | null
   /** Add (or move) an album into a list, at `index` (0-based) or at the end. */
   addTo(album: Album, list: ListName, index?: number): Promise<void>
   remove(album: Album): Promise<void>
@@ -98,6 +100,10 @@ export function AlbumsProvider({ store, children }: { store: AlbumStore; childre
       ranked,
       shortlist,
       listOf: (album) => find(album)?.list ?? null,
+      rankOf(album) {
+        const e = find(album)
+        return e?.list === 'ranked' ? ranked.indexOf(e) + 1 : null
+      },
       addTo(album, list, index) {
         const existing = find(album)
         const target = (list === 'ranked' ? ranked : shortlist).filter((e) => e.id !== existing?.id)
