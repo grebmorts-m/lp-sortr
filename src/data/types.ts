@@ -15,18 +15,32 @@ export interface Album {
   kind: AlbumKind
 }
 
-/** An album saved in one of the user's lists. */
+/** A named ranking list. Each has its own ranking and shortlist. */
+export interface Ranking {
+  id: string
+  name: string
+  createdAt: string
+}
+
+/** An album saved in one of the lists of one ranking. */
 export interface Entry extends Album {
+  rankingId: string
   list: ListName
   position: number
 }
 
 /** Persistence backend. Guests use localStorage, members use Supabase. */
 export interface AlbumStore {
+  loadRankings(): Promise<Ranking[]>
+  /** Create or rename. */
+  saveRanking(ranking: Ranking): Promise<void>
+  /** Delete a ranking and all its entries. */
+  deleteRanking(id: string): Promise<void>
+  /** All entries of all rankings. */
   load(): Promise<Entry[]>
-  /** Insert or replace the entry with this id. */
+  /** Insert or replace the entry with this (rankingId, id). */
   save(entry: Entry): Promise<void>
-  remove(id: string): Promise<void>
+  remove(rankingId: string, albumId: string): Promise<void>
 }
 
 /** Album details shown in the info drawer. */

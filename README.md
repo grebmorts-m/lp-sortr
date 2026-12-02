@@ -1,6 +1,6 @@
 # LP Sortr 💿
 
-Rank the albums you've listened to, and keep a shortlist of what to hear next.
+Rank the albums you've listened to, and keep a shortlist of what to hear next. Keep as many named ranking lists as you like, each with its own shortlist.
 
 - **Album data and covers** come from two sources, both searched at once, with duplicates merged:
   - the [iTunes Search API](https://performance-partners.apple.com/search-api) (fast, with Apple Music covers)
@@ -18,7 +18,9 @@ Rank the albums you've listened to, and keep a shortlist of what to hear next.
 2. **Authentication → Sign In / Providers → Email**: keep Email enabled and turn **off** "Confirm email".
    Usernames are mapped to made-up emails (`<username>@users.lp-sortr.app`), so confirmation mails would never arrive.
 3. **SQL Editor**: paste [`supabase/schema.sql`](supabase/schema.sql) and click Run.
-   If you ran an older version of the schema, run [`supabase/migrate-002-multi-source.sql`](supabase/migrate-002-multi-source.sql) instead.
+   If you ran an older version of the schema, run the migrations it's missing instead, in order:
+   [`migrate-002-multi-source.sql`](supabase/migrate-002-multi-source.sql) (iTunes support), then
+   [`migrate-003-rankings.sql`](supabase/migrate-003-rankings.sql) (multiple ranking lists).
 4. **Project Settings → API Keys**: copy the *Project URL* and the *publishable* key (`sb_publishable_…`).
 
 ### 2. GitHub

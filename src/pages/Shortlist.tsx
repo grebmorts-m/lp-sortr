@@ -35,7 +35,7 @@ function loadSort(): Order {
 }
 
 export default function Shortlist() {
-  const { shortlist, remove, loading, error } = useAlbums()
+  const { shortlist, remove, loading, error, current } = useAlbums()
   const { openRank } = useRankDialog()
   const [selected, setSelected] = useState<Album | null>(null)
   const closeDrawer = useCallback(() => setSelected(null), [])
@@ -70,7 +70,14 @@ export default function Shortlist() {
 
   return (
     <div>
-      <h1 className="mb-1 font-display text-3xl font-semibold">Shortlist</h1>
+      <h1 className="mb-1 flex min-w-0 items-baseline gap-2 font-display text-3xl font-semibold">
+        Shortlist
+        {current && (
+          <span className="min-w-0 truncate font-sans text-base font-normal text-muted" title={current.name}>
+            for {current.name}
+          </span>
+        )}
+      </h1>
       <p className="mb-6 text-sm text-muted">Albums to listen to next. Once you've heard one, rank it.</p>
       <ErrorBanner message={error} />
       {shortlist.length === 0 ? (
