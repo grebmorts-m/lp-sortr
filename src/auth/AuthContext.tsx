@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../data/supabase'
-import { clearGuestEntries, readGuestEntries } from '../data/localStore'
-import { importEntries } from '../data/supabaseStore'
+import { clearGuestData, readGuestData } from '../data/localStore'
+import { importGuestData } from '../data/supabaseStore'
 
 const GUEST_FLAG = 'lp-sortr:guest'
 const EMAIL_DOMAIN = 'users.lp-sortr.app'
@@ -76,10 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) throw new Error(/already registered/i.test(error.message) ? 'That username is taken.' : error.message)
         if (!data.session) throw new Error('Sign-up needs "Confirm email" turned off in Supabase.')
         // Carry over anything collected while trying the app out.
-        const local = readGuestEntries()
-        if (local.length) {
-          await importEntries(supabase, local)
-          clearGuestEntries()
+        const local = readGuestData()
+        if (local.entries.length || local.rankings.length) {
+          await importGuestData(supabase, local.rankings, local.entries)
+          clearGuestData()
         }
         leaveGuest()
       },

@@ -1,0 +1,104 @@
+import { useId, useRef, type ReactNode } from 'react'
+import { useAlbums } from '../data/AlbumsContext'
+import { MENU_ITEM_CLASS, POPOVER_CLASS, usePopoverAnchor } from './popover'
+import { useRankingDialogs } from './RankingDialogs'
+
+/**
+ * A button that opens a menu of ranking lists: switch between them, or create, rename
+ * and delete one. Closes when clicking elsewhere.
+ */
+export default function RankingMenu({
+  className,
+  label,
+  align = 'left',
+  onSelect,
+  children,
+}: {
+  className: string
+  label: string
+  align?: 'left' | 'right'
+  /** Called after a list is picked. */
+  onSelect?: () => void
+  children: ReactNode
+}) {
+  const { rankings, current, selectRanking, ranked } = useAlbums()
+  const dialogs = useRankingDialogs()
+  const id = useId()
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  usePopoverAnchor(buttonRef, menuRef, align, 256)
+
+  const hide = () => menuRef.current?.hidePopover()
+  const action = (fn: () => void) => () => {
+    hide()
+    fn()
+  }
+
+  return (
+    <>
+      <button ref={buttonRef} type="button" popoverTarget={id} aria-haspopup="menu" aria-label={label} title={label} className={className}>
+        {children}
+      </button>
+      <div ref={menuRef} id={id} popover="auto" role="menu" className={POPOVER_CLASS}>
+        <p className="px-3 pb-1 pt-1.5 text-xs font-medium uppercase tracking-wide text-muted">Your lists</p>
+        <div className="max-h-72 overflow-y-auto">
+          {rankings.map((r) => {
+            const active = r.id === current?.id
+            return (
+              <button
+                key={r.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={active}
+                title={r.name}
+                onClick={action(() => {
+                  selectRanking(r.id)
+                  onSelect?.()
+                })}
+                className={`${MENU_ITEM_CLASS} ${active ? 'text-lime' : ''}`}
+              >
+                <svg viewBox="0 0 16 16" className={`size-4 shrink-0 ${active ? '' : 'invisible'}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M3 8.5 6.5 12 13 4.5" />
+                </svg>
+                <span className="min-w-0 flex-1 truncate text-left">{r.name}</span>
+                {active && <span className="text-xs tabular-nums opacity-60">{ranked.length}</span>}
+              </button>
+            )
+          })}
+        </div>
+        <div className="my-1.5 border-t border-line" />
+        <button type="button" role="menuitem" className={MENU_ITEM_CLASS} onClick={action(dialogs.create)}>
+          <Icon d="M8 3v10M3 8h10" />
+          New list…
+        </button>
+        {current && (
+          <>
+            <button type="button" role="menuitem" className={MENU_ITEM_CLASS} onClick={action(() => dialogs.rename(current))}>
+              <Icon d="M11 2.5 13.5 5 6 12.5H3.5V10z" />
+              <span className="min-w-0 truncate">Rename “{current.name}”…</span>
+            </button>
+            {rankings.length > 1 && (
+              <button
+                type="button"
+                role="menuitem"
+                className={`${MENU_ITEM_CLASS} text-red-300 hover:bg-red-400`}
+                onClick={action(() => dialogs.remove(current))}
+              >
+                <Icon d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9" />
+                <span className="min-w-0 truncate">Delete “{current.name}”…</span>
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
+  )
+}

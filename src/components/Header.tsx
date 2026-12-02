@@ -1,11 +1,15 @@
-import { useEffect, useRef } from 'react'
-import { NavLink } from 'react-router-dom'
+import { useRef } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useAlbums } from '../data/AlbumsContext'
+import { MENU_ITEM_CLASS, POPOVER_CLASS, usePopoverAnchor } from './popover'
+import RankingMenu from './RankingMenu'
 
 export default function Header() {
   const { state } = useAuth()
-  const { ranked, shortlist } = useAlbums()
+  const { ranked, shortlist, current } = useAlbums()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
   const tab = ({ isActive }: { isActive: boolean }) =>
     `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
       isActive
@@ -16,12 +20,25 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-bg/85 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <span className="font-display text-2xl font-semibold leading-none">LP Sortr</span>
-        <nav className="flex gap-1">
+        <span className="hidden font-display text-2xl font-semibold leading-none sm:inline">LP Sortr</span>
+        <nav className="flex min-w-0 items-center gap-1">
           <NavLink to="/" end className={tab}>Search</NavLink>
-          <NavLink to="/ranking" className={tab}>
-            Ranking <span className="ml-1 text-xs opacity-60">{ranked.length}</span>
-          </NavLink>
+          <span className="flex min-w-0 items-center">
+            <NavLink to="/ranking" className={(a) => `${tab(a)} flex min-w-0 items-center`} title={current?.name}>
+              <span className="max-w-[9rem] truncate">{current?.name ?? 'Ranking'}</span>
+              <span className="ml-1 text-xs opacity-60">{ranked.length}</span>
+            </NavLink>
+            <RankingMenu
+              label="Switch ranking list"
+              // Stay on the shortlist when switching from there; otherwise show the ranking.
+              onSelect={() => pathname !== '/shortlist' && navigate('/ranking')}
+              className="grid h-8 w-6 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-lime"
+            >
+              <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4 6l4 4 4-4" />
+              </svg>
+            </RankingMenu>
+          </span>
           <NavLink to="/shortlist" className={tab}>
             Shortlist <span className="ml-1 text-xs opacity-60">{shortlist.length}</span>
           </NavLink>
@@ -44,19 +61,7 @@ function AccountMenu() {
   const member = state.status === 'member'
   const name = member ? state.username : 'Guest'
 
-  // The popover lives in the top layer (viewport-fixed), so pin it under the avatar each time it opens.
-  useEffect(() => {
-    const menu = menuRef.current
-    if (!menu) return
-    const place = (e: Event) => {
-      const rect = buttonRef.current?.getBoundingClientRect()
-      if ((e as ToggleEvent).newState !== 'open' || !rect) return
-      menu.style.top = `${rect.bottom + 8}px`
-      menu.style.right = `${window.innerWidth - rect.right}px`
-    }
-    menu.addEventListener('beforetoggle', place)
-    return () => menu.removeEventListener('beforetoggle', place)
-  }, [])
+  usePopoverAnchor(buttonRef, menuRef, 'right')
 
   return (
     <div className="ml-auto">
@@ -76,13 +81,13 @@ function AccountMenu() {
         id="account-menu"
         popover="auto"
         role="menu"
-        className="inset-auto m-0 overflow-visible rounded-xl bg-surface-2 p-1.5 text-fg shadow-[0_12px_40px_rgb(0_0_0/0.6)] ring-1 ring-lime/30"
+        className={POPOVER_CLASS}
       >
         <span aria-hidden className="absolute -top-1.5 right-3 size-3 rotate-45 border-t border-l border-lime/30 bg-surface-2" />
         <button
           type="button"
           role="menuitem"
-          className="btn w-full justify-start gap-2 whitespace-nowrap px-3 py-2 text-fg hover:bg-lime hover:text-bg"
+          className={MENU_ITEM_CLASS}
           onClick={() => {
             menuRef.current?.hidePopover()
             signOut()

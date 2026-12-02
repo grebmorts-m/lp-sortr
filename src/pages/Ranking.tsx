@@ -18,9 +18,12 @@ import Cover from '../components/Cover'
 import AlbumMeta from '../components/AlbumMeta'
 import ErrorBanner from '../components/ErrorBanner'
 import AlbumDrawer from '../components/AlbumDrawer'
+import RankingMenu from '../components/RankingMenu'
+import { useRankingDialogs } from '../components/RankingDialogs'
 
 export default function Ranking() {
-  const { ranked, reorder, loading, error } = useAlbums()
+  const { ranked, reorder, loading, error, current, rankings } = useAlbums()
+  const dialogs = useRankingDialogs()
   const [selected, setSelected] = useState<Album | null>(null)
   const closeDrawer = useCallback(() => setSelected(null), [])
   const sensors = useSensors(
@@ -40,7 +43,28 @@ export default function Ranking() {
 
   return (
     <div>
-      <h1 className="mb-1 font-display text-3xl font-semibold">Your ranking</h1>
+      <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="flex min-w-0 max-w-full font-display text-3xl font-semibold">
+          <RankingMenu
+            label="Switch ranking list"
+            className="group flex min-w-0 items-center gap-1.5 rounded-lg text-left transition hover:text-lime focus-visible:outline-2 focus-visible:outline-lime"
+          >
+            <span className="min-w-0 truncate" title={current?.name}>
+              {current?.name ?? 'Your ranking'}
+            </span>
+            <svg viewBox="0 0 16 16" className="size-5 shrink-0 text-muted group-hover:text-lime" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 6l4 4 4-4" />
+            </svg>
+          </RankingMenu>
+        </h1>
+        <div className="ml-auto flex gap-1">
+          {current && rankings.length > 1 && (
+            <button type="button" className="btn btn-ghost text-red-300 ring-1 ring-line hover:text-red-300" onClick={() => dialogs.remove(current)}>
+              Delete
+            </button>
+          )}
+        </div>
+      </div>
       <p className="mb-6 text-sm text-muted">Drag albums to reorder. #1 is your favourite.</p>
       <ErrorBanner message={error} />
       {ranked.length === 0 ? (

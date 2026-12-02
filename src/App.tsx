@@ -7,6 +7,7 @@ import { supabase } from './data/supabase'
 import { createSupabaseStore } from './data/supabaseStore'
 import Header from './components/Header'
 import { RankDialogProvider } from './components/RankDialog'
+import { RankingDialogsProvider } from './components/RankingDialogs'
 import Login from './pages/Login'
 import Search from './pages/Search'
 import Ranking from './pages/Ranking'
@@ -29,6 +30,7 @@ export default function App() {
 
   return (
     <AlbumsProvider key={userId ?? 'guest'} store={store}>
+      <RankingDialogsProvider>
       <RankDialogProvider>
         <Header />
         <main className="mx-auto max-w-5xl px-4 pb-16 pt-6">
@@ -40,6 +42,7 @@ export default function App() {
           </Routes>
         </main>
       </RankDialogProvider>
+      </RankingDialogsProvider>
     </AlbumsProvider>
   )
 }
