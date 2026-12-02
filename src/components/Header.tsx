@@ -20,7 +20,7 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-bg/85 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <span className="font-display text-2xl font-semibold leading-none">LP Sortr</span>
+        <span className="hidden font-display text-2xl font-semibold leading-none sm:inline">LP Sortr</span>
         <nav className="flex min-w-0 items-center gap-1">
           <NavLink to="/" end className={tab}>Search</NavLink>
           <span className="flex min-w-0 items-center">

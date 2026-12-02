@@ -1,13 +1,18 @@
 import { useEffect, type RefObject } from 'react'
 
+/** Minimum gap between a popover and the viewport edge. */
+const EDGE = 8
+
 /**
  * Native popovers live in the top layer (viewport-fixed), so pin one under its anchor each time
- * it opens. `align` picks which edge of the anchor the popover lines up with.
+ * it opens. `align` picks which edge of the anchor the popover lines up with. With a `width`,
+ * the popover gets that width (shrunk to fit narrow screens) and is kept inside the viewport.
  */
 export function usePopoverAnchor(
   anchorRef: RefObject<HTMLElement | null>,
   popoverRef: RefObject<HTMLElement | null>,
   align: 'left' | 'right' = 'right',
+  width?: number,
 ) {
   useEffect(() => {
     const popover = popoverRef.current
@@ -15,18 +20,27 @@ export function usePopoverAnchor(
     const place = (e: Event) => {
       const rect = anchorRef.current?.getBoundingClientRect()
       if ((e as ToggleEvent).newState !== 'open' || !rect) return
-      popover.style.top = `${rect.bottom + 8}px`
-      if (align === 'right') {
-        popover.style.right = `${window.innerWidth - rect.right}px`
-        popover.style.left = 'auto'
+      const vw = document.documentElement.clientWidth
+      const s = popover.style
+      s.top = `${rect.bottom + 8}px`
+      if (width !== undefined) {
+        // Known width: compute a left edge that keeps the whole popover on screen.
+        const w = Math.min(width, vw - 2 * EDGE)
+        const wanted = align === 'left' ? rect.left : rect.right - w
+        s.width = `${w}px`
+        s.left = `${Math.min(Math.max(wanted, EDGE), vw - EDGE - w)}px`
+        s.right = 'auto'
+      } else if (align === 'right') {
+        s.right = `${Math.max(vw - rect.right, EDGE)}px`
+        s.left = 'auto'
       } else {
-        popover.style.left = `${rect.left}px`
-        popover.style.right = 'auto'
+        s.left = `${Math.max(rect.left, EDGE)}px`
+        s.right = 'auto'
       }
     }
     popover.addEventListener('beforetoggle', place)
     return () => popover.removeEventListener('beforetoggle', place)
-  }, [anchorRef, popoverRef, align])
+  }, [anchorRef, popoverRef, align, width])
 }
 
 /** Shared look of the small popover menus. */

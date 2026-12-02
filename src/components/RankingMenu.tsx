@@ -26,7 +26,7 @@ export default function RankingMenu({
   const id = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
-  usePopoverAnchor(buttonRef, menuRef, align)
+  usePopoverAnchor(buttonRef, menuRef, align, 256)
 
   const hide = () => menuRef.current?.hidePopover()
   const action = (fn: () => void) => () => {
@@ -39,7 +39,7 @@ export default function RankingMenu({
       <button ref={buttonRef} type="button" popoverTarget={id} aria-haspopup="menu" aria-label={label} title={label} className={className}>
         {children}
       </button>
-      <div ref={menuRef} id={id} popover="auto" role="menu" className={`${POPOVER_CLASS} w-64 max-w-[calc(100vw-2rem)]`}>
+      <div ref={menuRef} id={id} popover="auto" role="menu" className={POPOVER_CLASS}>
         <p className="px-3 pb-1 pt-1.5 text-xs font-medium uppercase tracking-wide text-muted">Your lists</p>
         <div className="max-h-72 overflow-y-auto">
           {rankings.map((r) => {
@@ -75,7 +75,7 @@ export default function RankingMenu({
           <>
             <button type="button" role="menuitem" className={MENU_ITEM_CLASS} onClick={action(() => dialogs.rename(current))}>
               <Icon d="M11 2.5 13.5 5 6 12.5H3.5V10z" />
-              Rename “<span className="min-w-0 truncate">{current.name}</span>”…
+              <span className="min-w-0 truncate">Rename “{current.name}”…</span>
             </button>
             {rankings.length > 1 && (
               <button
@@ -85,7 +85,7 @@ export default function RankingMenu({
                 onClick={action(() => dialogs.remove(current))}
               >
                 <Icon d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9" />
-                Delete “<span className="min-w-0 truncate">{current.name}</span>”…
+                <span className="min-w-0 truncate">Delete “{current.name}”…</span>
               </button>
             )}
           </>

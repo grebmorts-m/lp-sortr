@@ -58,14 +58,6 @@ export default function Ranking() {
           </RankingMenu>
         </h1>
         <div className="ml-auto flex gap-1">
-          <button type="button" className="btn btn-ghost ring-1 ring-line" onClick={dialogs.create}>
-            New list
-          </button>
-          {current && (
-            <button type="button" className="btn btn-ghost ring-1 ring-line" onClick={() => dialogs.rename(current)}>
-              Rename
-            </button>
-          )}
           {current && rankings.length > 1 && (
             <button type="button" className="btn btn-ghost text-red-300 ring-1 ring-line hover:text-red-300" onClick={() => dialogs.remove(current)}>
               Delete
