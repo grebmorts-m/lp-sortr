@@ -22,15 +22,19 @@ export function mergeResults(itunes: Album[], mb: Album[]): Album[] {
   return [...merged, ...mbOnly]
 }
 
+export type Source = 'itunes' | 'musicbrainz'
+
 /**
  * Query both sources in parallel. `onUpdate` fires when each source answers, so fast
- * iTunes results show first. Rejects only if both sources fail.
+ * iTunes results show first. Rejects only if both sources fail; if just one does,
+ * `onSourceFailed` says which, so the page can tell the user results are partial.
  */
 export async function searchAll(
   q: string,
   field: SearchField,
   onUpdate: (results: Album[]) => void,
   signal?: AbortSignal,
+  onSourceFailed?: (source: Source, error: unknown) => void,
 ): Promise<void> {
   let it: Album[] = []
   let mb: Album[] = []
@@ -46,5 +50,7 @@ export async function searchAll(
     }),
   ])
   if (a.status === 'rejected' && b.status === 'rejected') throw a.reason
-  for (const r of [a, b]) if (r.status === 'rejected' && !signal?.aborted) console.warn('Search source failed:', r.reason)
+  if (signal?.aborted) return
+  if (a.status === 'rejected') onSourceFailed?.('itunes', a.reason)
+  if (b.status === 'rejected') onSourceFailed?.('musicbrainz', b.reason)
 }

@@ -85,7 +85,24 @@ function toAlbums(results: ItResult[]): Album[] {
   return out.map((o) => o.album)
 }
 
+/**
+ * Finished searches by (field, query). Apple allows ~20 requests a minute per IP, and on mobile
+ * data that IP is often shared, so retyping or backspacing shouldn't ask again.
+ */
+const searchCache = new Map<string, Album[]>()
+const SEARCH_CACHE_MAX = 100
+
 export async function searchItunes(q: string, field: SearchField, signal?: AbortSignal): Promise<Album[]> {
+  const key = `${field}|${normalizeQuery(q)}`
+  const hit = searchCache.get(key)
+  if (hit) return hit
+  const albums = await fetchItunesSearch(q, field, signal)
+  if (searchCache.size >= SEARCH_CACHE_MAX) searchCache.delete(searchCache.keys().next().value!)
+  searchCache.set(key, albums)
+  return albums
+}
+
+async function fetchItunesSearch(q: string, field: SearchField, signal?: AbortSignal): Promise<Album[]> {
   if (field === 'artist') {
     const { results: artists } = await get<{ results: ItArtist[] }>(
       '/search',

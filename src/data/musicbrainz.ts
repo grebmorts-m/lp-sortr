@@ -45,8 +45,20 @@ export type SearchField = 'all' | 'artist' | 'album'
 /** Escape Lucene query syntax so user input is searched literally. */
 const escapeLucene = (s: string) => s.replace(/[+\-&|!(){}[\]^"~*?:\\/]/g, '\\$&')
 
+/**
+ * Words as Lucene terms. The last word is probably still being typed, so it also matches as a
+ * prefix: "joni mit" finds "Joni Mitchell" (iTunes does this on its own; MusicBrainz doesn't).
+ */
+function queryTerms(q: string) {
+  const words = q.trim().split(/\s+/).filter(Boolean).map(escapeLucene)
+  const last = words.pop()
+  if (last === undefined) return '()'
+  const lastTerm = last.length >= 2 && !last.includes('\\') ? `(${last} OR ${last.toLowerCase()}*)` : last
+  return `(${[...words, lastTerm].join(' ')})`
+}
+
 function buildQuery(q: string, field: SearchField) {
-  const terms = `(${escapeLucene(q)})`
+  const terms = queryTerms(q)
   const match =
     field === 'artist'
       ? `artist:${terms}`

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SearchField } from '../data/musicbrainz'
-import { searchAll } from '../data/search'
+import { searchAll, type Source } from '../data/search'
 import { useAlbums } from '../data/AlbumsContext'
 import type { Album } from '../data/types'
 import Cover from '../components/Cover'
@@ -9,6 +9,14 @@ import ErrorBanner from '../components/ErrorBanner'
 import ListButtons from '../components/ListButtons'
 import AlbumDrawer from '../components/AlbumDrawer'
 import Segmented from '../components/Segmented'
+
+/** Thumb typing is slower, so wait a little longer before searching to avoid a request per letter. */
+const DEBOUNCE_MS = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 650 : 400
+
+const PARTIAL: Record<Source, string> = {
+  itunes: 'Apple Music search is unavailable right now (probably rate-limited), so these are MusicBrainz results only. Try again in a minute.',
+  musicbrainz: 'MusicBrainz is unavailable right now, so these are Apple Music results only.',
+}
 
 const FIELDS: [SearchField, string][] = [
   ['all', 'Show All'],
@@ -27,6 +35,7 @@ export default function Search() {
   const [results, setResults] = useState<Album[]>([])
   const [busy, setBusy] = useState(false)
   const [searchError, setSearchError] = useState<string | null>(null)
+  const [partial, setPartial] = useState<Source | null>(null)
   const [selected, setSelected] = useState<Album | null>(null)
   const closeDrawer = useCallback(() => setSelected(null), [])
   const { error } = useAlbums()
@@ -36,6 +45,7 @@ export default function Search() {
     if (term.length < 2) {
       setResults([])
       setSearchError(null)
+      setPartial(null)
       setBusy(false)
       return
     }
@@ -44,15 +54,16 @@ export default function Search() {
     const t = setTimeout(async () => {
       setBusy(true)
       setSearchError(null)
+      setPartial(null)
       try {
         // Updates twice: iTunes (fast) first, then merged with MusicBrainz.
-        await searchAll(term, field, setResults, ctrl.signal)
+        await searchAll(term, field, setResults, ctrl.signal, setPartial)
       } catch (e) {
         if (!ctrl.signal.aborted) setSearchError(e instanceof Error ? e.message : String(e))
       } finally {
         if (!ctrl.signal.aborted) setBusy(false)
       }
-    }, 400)
+    }, DEBOUNCE_MS)
     return () => {
       clearTimeout(t)
       ctrl.abort()
@@ -72,6 +83,11 @@ export default function Search() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && clear()}
+            // Keep the phone keyboard from rewriting names ("joni" → "join").
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="search"
             autoFocus
           />
           <div className="absolute inset-y-0 right-2 flex items-center gap-1.5">
@@ -98,6 +114,11 @@ export default function Search() {
       </div>
 
       <ErrorBanner message={searchError ?? error} />
+      {partial && !searchError && (
+        <p role="status" className="mb-4 rounded-lg bg-surface px-3 py-2 text-sm text-muted ring-1 ring-line">
+          {PARTIAL[partial]}
+        </p>
+      )}
 
       {results.length === 0 && !busy && (
         <p className="py-16 text-center text-muted">
