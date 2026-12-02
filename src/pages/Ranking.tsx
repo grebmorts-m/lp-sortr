@@ -19,11 +19,9 @@ import AlbumMeta from '../components/AlbumMeta'
 import ErrorBanner from '../components/ErrorBanner'
 import AlbumDrawer from '../components/AlbumDrawer'
 import RankingMenu from '../components/RankingMenu'
-import { useRankingDialogs } from '../components/RankingDialogs'
 
 export default function Ranking() {
-  const { ranked, reorder, loading, error, current, rankings } = useAlbums()
-  const dialogs = useRankingDialogs()
+  const { ranked, reorder, loading, error, current } = useAlbums()
   const [selected, setSelected] = useState<Album | null>(null)
   const closeDrawer = useCallback(() => setSelected(null), [])
   const sensors = useSensors(
@@ -57,13 +55,6 @@ export default function Ranking() {
             </svg>
           </RankingMenu>
         </h1>
-        <div className="ml-auto flex gap-1">
-          {current && rankings.length > 1 && (
-            <button type="button" className="btn btn-ghost text-red-300 ring-1 ring-line hover:text-red-300" onClick={() => dialogs.remove(current)}>
-              Delete
-            </button>
-          )}
-        </div>
       </div>
       <p className="mb-6 text-sm text-muted">Drag albums to reorder. #1 is your favourite.</p>
       <ErrorBanner message={error} />
