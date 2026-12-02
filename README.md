@@ -20,7 +20,8 @@ Rank the albums you've listened to, and keep a shortlist of what to hear next. K
 3. **SQL Editor**: paste [`supabase/schema.sql`](supabase/schema.sql) and click Run.
    If you ran an older version of the schema, run the migrations it's missing instead, in order:
    [`migrate-002-multi-source.sql`](supabase/migrate-002-multi-source.sql) (iTunes support), then
-   [`migrate-003-rankings.sql`](supabase/migrate-003-rankings.sql) (multiple ranking lists).
+   [`migrate-003-rankings.sql`](supabase/migrate-003-rankings.sql) (multiple ranking lists), then
+   [`migrate-004-shared-rankings.sql`](supabase/migrate-004-shared-rankings.sql) (sharing).
 4. **Project Settings → API Keys**: copy the *Project URL* and the *publishable* key (`sb_publishable_…`).
 
 ### 2. GitHub
