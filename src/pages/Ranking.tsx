@@ -19,6 +19,9 @@ import AlbumMeta from '../components/AlbumMeta'
 import ErrorBanner from '../components/ErrorBanner'
 import AlbumDrawer from '../components/AlbumDrawer'
 import RankingMenu from '../components/RankingMenu'
+import { CopyButton, useRankingDialogs } from '../components/RankingDialogs'
+import { shareUrl, useShares } from '../data/shares'
+import type { OwnShare } from '../data/types'
 
 export default function Ranking() {
   const { ranked, reorder, loading, error, current } = useAlbums()
@@ -57,6 +60,7 @@ export default function Ranking() {
         </h1>
       </div>
       <p className="mb-6 text-sm text-muted">Drag albums to reorder. #1 is your favourite.</p>
+      {current && <SharedLinks rankingId={current.id} />}
       <ErrorBanner message={error} />
       {ranked.length === 0 ? (
         <p className="py-16 text-center text-muted">
@@ -118,4 +122,49 @@ function RankRow({ entry, rank, total, onInfo }: { entry: Entry; rank: number; t
       </div>
     </li>
   )
+}
+
+/** This ranking's shared snapshots, with copy and unshare. */
+function SharedLinks({ rankingId }: { rankingId: string }) {
+  const shares = useShares().sharesFor(rankingId)
+  const dialogs = useRankingDialogs()
+  if (!shares.length) return null
+
+  return (
+    <section className="-mt-3 mb-6" aria-labelledby="shared-links-title">
+      <h2 id="shared-links-title" className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted">
+        Shared links
+      </h2>
+      <ul className="flex flex-col gap-1">
+        {shares.map((s) => (
+          <li key={s.id} className="flex min-w-0 items-center gap-2 text-sm">
+            <a
+              href={shareUrl(s.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-w-0 truncate text-lime underline-offset-2 hover:underline"
+              title={`${s.title} (opens in a new tab)`}
+            >
+              {s.title}
+            </a>
+            <span className="shrink-0 text-xs text-muted">{describe(s)}</span>
+            <span className="ml-auto flex shrink-0 gap-1">
+              <CopyButton url={shareUrl(s.id)} title={s.title} className="btn btn-ghost px-2 py-1 text-xs">
+                Copy link
+              </CopyButton>
+              <button type="button" className="btn btn-ghost px-2 py-1 text-xs hover:text-red-300" onClick={() => dialogs.unshare(s)}>
+                Unshare
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function describe(s: OwnShare) {
+  const range = s.rangeFrom === 1 && s.rangeTo === s.total ? 'all' : `#${s.rangeFrom}–${s.rangeTo}`
+  const date = new Date(s.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return `${range} · ${date}`
 }

@@ -67,3 +67,32 @@ export interface AlbumDetails {
   links: { label: string; url: string }[]
   musicbrainzUrl: string | null
 }
+
+/** One album in a shared ranking snapshot. */
+export interface SharedItem {
+  rank: number
+  title: string
+  artist: string
+  year: number | null
+  cover: string
+  kind: AlbumKind
+  itunesId: number | null
+  mbid: string | null
+}
+
+/** A read-only snapshot of ranks rangeFrom…rangeTo of a ranking, viewable by link. */
+export interface SharedRanking {
+  id: string
+  title: string
+  rangeFrom: number
+  rangeTo: number
+  /** Ranking length when it was shared. */
+  total: number
+  items: SharedItem[]
+  createdAt: string
+}
+
+/** A share as its owner sees it. */
+export interface OwnShare extends SharedRanking {
+  rankingId: string
+}

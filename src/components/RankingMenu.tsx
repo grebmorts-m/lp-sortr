@@ -1,5 +1,6 @@
 import { useId, useRef, type ReactNode } from 'react'
 import { useAlbums } from '../data/AlbumsContext'
+import { useShares } from '../data/shares'
 import { MENU_ITEM_CLASS, POPOVER_CLASS, usePopoverAnchor } from './popover'
 import { useRankingDialogs } from './RankingDialogs'
 
@@ -23,6 +24,7 @@ export default function RankingMenu({
 }) {
   const { rankings, current, selectRanking, ranked } = useAlbums()
   const dialogs = useRankingDialogs()
+  const shares = useShares()
   const id = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -77,6 +79,12 @@ export default function RankingMenu({
               <Icon d="M11 2.5 13.5 5 6 12.5H3.5V10z" />
               <span className="min-w-0 truncate">Rename “{current.name}”…</span>
             </button>
+            {shares.enabled && (
+              <button type="button" role="menuitem" className={MENU_ITEM_CLASS} onClick={action(() => dialogs.share(current))}>
+                <Icon d="M8 10V2.5M5 5.5l3-3 3 3M3.5 8.5v4A1.5 1.5 0 0 0 5 14h6a1.5 1.5 0 0 0 1.5-1.5v-4" />
+                <span className="min-w-0 truncate">Share “{current.name}”…</span>
+              </button>
+            )}
             {rankings.length > 1 && (
               <button
                 type="button"
