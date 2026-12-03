@@ -194,7 +194,7 @@ A dark, cool, almost monochrome navy palette with one pale lime light. The colou
 
 ## Layout
 
-The app shell is one centred column, at most 64rem wide (`max-w-5xl`), with 16px side padding, 24px above the content and 64px below. The public shared ranking narrows to 48rem and the login card to 24rem. The header is sticky, frosted (Ink at 85% with a backdrop blur) and ruled with a hairline. The guest-mode banner runs full-width just under it.
+The app shell is one centred column, at most 64rem wide (`max-w-5xl`), with 16px side padding, 24px above the content and 64px below. The public shared ranking narrows to 48rem and the login card to 24rem. The header is sticky, frosted (Ink at 85% with a backdrop blur) and ruled with a hairline. The guest-mode banner runs full-width just under it but outside it, so it scrolls away; it can be hidden for the session, after which a small Paper White dot on the guest avatar keeps the reminder.
 
 Lists come in two forms:
 - **Ranked rows:** a single vertical stack with 8px gaps. Each row has a drag handle, the rank numeral, a 56px cover, then title and meta, with actions pushed to the right.
@@ -219,7 +219,7 @@ Depth is tonal. The page is Ink, the shelf is Sleeve Navy, and anything inset or
 
 Corners are softly rounded and get larger with the size of the object. Square album covers get 6px, buttons and inputs 8px, cards, rows and popovers 12px, and dialogs, the drawer's top edge and the login card 16px. Pills (avatar, genre chips, the search spinner) are fully round. Edges are 1px Hairline rings rather than borders, and nothing uses a heavy stroke.
 
-The one illustrative shape is the **disc placeholder**: when a cover is missing or still loading, a Shelf Navy square shows a navy circle with a lime centre dot, like a record label seen from above.
+The one illustrative shape is the **disc placeholder**: when a cover is missing or still loading, a Shelf Navy square shows a navy circle with a lime centre dot, like a record label seen from above. In grids the dot is dimmed to a lime wash, so a page of missing covers doesn't light up; in rows it stays lit.
 
 ## Components
 
@@ -242,6 +242,7 @@ Quiet and exact: small, compact controls that stay out of the covers' way, with 
 - **Shadow Strategy:** none at rest (see Elevation & Depth).
 - **Internal Padding:** 8px for ranked rows (12px on the right), 12px for grid cards.
 - **Whole-card target:** the cover and meta together are one button that opens the info drawer. There's no separate Info control.
+- **Card footer:** "Rank it" (quiet) plus Shortlist, side by side at every width (Shortlist becomes a bookmark icon under 420px). A ranked album shows one quiet "✓ Ranked #n" button that opens Move. Removing from a card is the trash icon, same as in the drawer. A card or row that just landed gets the fading lime ring.
 
 ### Inputs / Fields
 - **Style:** Sleeve Navy fill, Hairline border, 8px radius, 1rem text, Shadow Grey placeholder. The main search input goes up to 1.125rem.
@@ -250,7 +251,7 @@ Quiet and exact: small, compact controls that stay out of the covers' way, with 
 - **Select:** a styled input with a custom chevron. Number fields hide the native spinners and use small lime-hover arrows.
 
 ### Navigation
-- **Header tabs:** Search, Ranking and Shortlist, each a compact pill tab in Dust Grey with a small 60%-opacity count. The list switcher lives on the page title (the ranking name, or "for {name}" on Shortlist), not in the header. The account avatar is neutral Shelf Navy. `/` jumps to search. The active tab is filled lime with Ink text. Hover fills with Shelf Navy.
+- **Header tabs:** Search, Ranking and Shortlist, each a compact pill tab in Dust Grey with a small 60%-opacity count. The list switcher lives on the page title (the ranking name, or "for {name}" on Shortlist), not in the header. The account avatar is neutral Shelf Navy, with the initial for members and a person icon for guests. `/` jumps to search and ⌘Z / Ctrl+Z undoes the last change; both are listed in the account menu. Menus portal to the body, so they're always sans, and follow the menu keyboard pattern (↑/↓, Home/End, Esc, Tab closes). The active tab is filled lime with Ink text. Hover fills with Shelf Navy.
 - **Segmented control:** a Sleeve Navy track with a Hairline ring and 4px inset. The selected segment is a Shelf Navy pill with a Hairline ring. On the login card the track is Ink (`inset`).
 - **Menus:** popovers in Shelf Navy, with the Float shadow and a lime ring at 30%. Menu items fill lime with Ink text on hover. The active item is lime text with a check mark.
 
@@ -258,13 +259,13 @@ Quiet and exact: small, compact controls that stay out of the covers' way, with 
 This is the heart of the shelf. Each row has a 44px drag handle, the rank numeral (a button that opens Move), a cover-and-meta button that opens the drawer, and up/down arrows from 640px. **The Top Shelf Rule:** #1–3 get a larger lime numeral, a 72px cover and a larger title, with extra space after #3; everything below is 56px and quiet. Lists over 8 albums get a find bar. A row that has just landed or moved scrolls into view with a lime ring that fades over 2.4s. Drag works with pointer, touch and keyboard. While dragging, the row lifts (`shadow-lg`) and its ring turns lime.
 
 ### Placement Row (rank dialog)
-Ranking has two modes, remembered between visits. **Compare** (the default from 4 albums) asks "Do you like X more than Y?" with both covers side by side, the new one ringed lime, and finds the slot by binary insertion in about log₂ n answers; arrow keys answer, Take back undoes one. **Pick a spot** shows the list with covers, and the album as a lime-outlined Phosphor Wash row: drag it, use the arrows, type a number, or click any album to land above it. Over 8 albums a find field jumps to a match. The same dialog moves an album that's already ranked. It's the clearest case of the One Lamp Rule.
+Ranking has two modes, remembered between visits. **Compare** (the default from 4 albums) asks "Do you like X more than Y?" with both covers side by side, the new one ringed lime, and finds the slot by binary insertion in about log₂ n answers; ↑/← and ↓/→ answer from anywhere in the dialog, Take back undoes one. Answers survive closing the dialog, and once you've answered, a tap outside no longer closes it. When it lands, focus goes to the confirm button (never the number field on touch, which would raise the keyboard). **Pick a spot** leads with one instruction ("Tap where it goes") and shows the list with covers, the album as a lime-outlined Phosphor Wash row, and a final "Put it last" target. The number and find fields share one compact row; the drag grip is hidden on touch, where tap and the arrows do the job. Over 8 albums a find field jumps to a match. The same dialog moves an album that's already ranked. Its header names the list ("Rank in All-time"). It's anchored near the top of the viewport so it doesn't jump between steps. It's the clearest case of the One Lamp Rule.
 
 ### Dialogs and Drawer
 These are native `<dialog>` elements in Sleeve Navy with a 16px radius and an Ink scrim at 50%, at most 32rem wide (24rem for small confirmations). Actions sit right-aligned in a footer separated by a hairline rule, with the primary one last. The album info drawer is also a native modal `<dialog>`: a bottom sheet below 640px (top corners 16px, up to 85% of the viewport height), a right-hand panel above, sliding in over 200ms. Its footer says where the album is ("Ranked #n of m") with Move and Remove, or offers Rank it / Shortlist. On shared pages it's read-only.
 
 ### Toast
-One at a time, bottom centre, for 6 seconds (paused on hover or focus). It confirms every change to a list in words ("Illmatic ranked #4 of 12") and offers View and Undo as lime text buttons. Undo is why removing needs no confirmation step. Announced politely to screen readers; slides in over 240ms, still with reduced motion.
+One at a time, bottom centre, for 6 seconds (paused on hover or focus). It confirms every change to a list in words ("Illmatic ranked #4 of 12") and offers View and Undo as lime text buttons. Undo is why removing needs no confirmation step. With more than one list, it names the list ("ranked #4 of 12 in All-time"). A toast that follows a key press stays until dismissed (Esc), and Undo is also ⌘Z / Ctrl+Z until the next change. Announced politely to screen readers; slides in over 240ms, still with reduced motion.
 
 ## Do's and Don'ts
 

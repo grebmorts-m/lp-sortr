@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SearchField } from '../data/musicbrainz'
 import { searchAll, type Source } from '../data/search'
 import { useAlbums } from '../data/AlbumsContext'
@@ -12,6 +12,23 @@ import Segmented from '../components/Segmented'
 import Icon from '../components/Icon'
 import { SEARCH_INPUT_ID } from '../components/Header'
 import { friendlyError } from '../data/errors'
+import { normalizeArtist, normalizeTitle } from '../data/normalize'
+import RankingMenu from '../components/RankingMenu'
+
+/** Results shown before "Show more"; a common name can return hundreds. */
+const PAGE = 48
+
+/** One card per album: reissues, remasters and deluxe editions fold into the first (best-matching) one. */
+function collapseEditions(results: Album[]): { album: Album; editions: number }[] {
+  const groups = new Map<string, { album: Album; editions: number }>()
+  for (const album of results) {
+    const key = `${normalizeArtist(album.artist)}\u0000${normalizeTitle(album.title)}`
+    const g = groups.get(key)
+    if (g) g.editions += 1
+    else groups.set(key, { album, editions: 1 })
+  }
+  return [...groups.values()]
+}
 
 /** Thumb typing is slower, so wait a little longer before searching to avoid a request per letter. */
 const DEBOUNCE_MS = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 650 : 400
@@ -41,7 +58,10 @@ export default function Search() {
   const [partial, setPartial] = useState<Source | null>(null)
   const [selected, setSelected] = useState<Album | null>(null)
   const closeDrawer = useCallback(() => setSelected(null), [])
-  const { error } = useAlbums()
+  const { error, highlight, rankings, current } = useAlbums()
+  const cards = useMemo(() => collapseEditions(results), [results])
+  const [shown, setShown] = useState(PAGE)
+  useEffect(() => setShown(PAGE), [q, field])
 
   useEffect(() => {
     const term = q.trim()
@@ -145,15 +165,31 @@ export default function Search() {
         {busy && results.length === 0 && <p className="sr-only">Searching…</p>}
         {results.length > 0 && (
           <p className="mb-3 text-sm text-muted">
-            {results.length} result{results.length === 1 ? '' : 's'}
+            {cards.length} album{cards.length === 1 ? '' : 's'}
             {busy && <span> · still searching…</span>}
           </p>
         )}
       </div>
+      {/* With several lists, say which one "Rank it" goes into, and let it be changed here. */}
+      {results.length > 0 && rankings.length > 1 && current && (
+        <div className="-mt-2 mb-3 flex items-center gap-1 text-sm text-muted">
+          Ranking into
+          <RankingMenu
+            label="change list"
+            className="group inline-flex min-h-9 min-w-0 items-center gap-1 rounded-lg px-1 font-medium text-fg transition hover:text-lime focus-visible:outline-2 focus-visible:outline-lime"
+          >
+            <span className="truncate">{current.name}</span>
+            <Icon name="chevronDown" className="text-muted group-hover:text-lime" />
+          </RankingMenu>
+        </div>
+      )}
 
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {results.map((album) => (
-          <li key={album.id} className="flex flex-col gap-2 rounded-xl bg-surface p-3 ring-1 ring-line">
+        {cards.slice(0, shown).map(({ album, editions }) => (
+          <li
+            key={album.id}
+            className={`flex flex-col gap-2 rounded-xl bg-surface p-3 ring-1 ring-line ${highlight?.id === album.id ? 'landed' : ''}`}
+          >
             <button
               className="group flex min-w-0 flex-col gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
               onClick={() => setSelected(album)}
@@ -161,11 +197,19 @@ export default function Search() {
             >
               <Cover src={album.cover} alt="" className="transition group-hover:brightness-110" />
               <AlbumMeta album={album} />
+              {editions > 1 && <span className="-mt-1 text-xs text-muted">+{editions - 1} other edition{editions > 2 ? 's' : ''}</span>}
             </button>
             <ListButtons album={album} className="mt-auto" />
           </li>
         ))}
       </ul>
+      {cards.length > shown && (
+        <div className="mt-6 flex justify-center">
+          <button type="button" className="btn btn-ghost min-h-10 px-4 ring-1 ring-line" onClick={() => setShown((n) => n + PAGE)}>
+            Show more <span className="tabular-nums text-muted">({cards.length - shown} left)</span>
+          </button>
+        </div>
+      )}
 
       <AlbumDrawer album={selected} onClose={closeDrawer} />
     </div>

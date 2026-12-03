@@ -21,29 +21,63 @@ const Ctx = createContext<ToastApi | null>(null)
 /** How long a toast stays up; long enough to reach Undo, paused while hovered or focused. */
 const DURATION_MS = 6000
 
-/** One toast at a time, bottom centre. A new one replaces the old. */
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+export const UNDO_KEYS = MAC ? '⌘Z' : 'Ctrl+Z'
+
+/** Was the last thing the person did a key press (rather than a click or tap)? */
+let lastInputKeyboard = false
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', () => (lastInputKeyboard = true), true)
+  window.addEventListener('pointerdown', () => (lastInputKeyboard = false), true)
+}
+
+const editable = (el: EventTarget | null) =>
+  el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
+
+/**
+ * One toast at a time, bottom centre. A new one replaces the old. A toast that follows a key press
+ * stays until dismissed, since a keyboard user can't always reach it in time. The latest Undo is
+ * also on ⌘Z / Ctrl+Z (outside text fields) until the next change.
+ */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toast, setToast] = useState<(ToastInput & { key: number }) | null>(null)
+  const [toast, setToast] = useState<(ToastInput & { key: number; sticky: boolean }) | null>(null)
   const [paused, setPaused] = useState(false)
   const keyRef = useRef(0)
+  const undoRef = useRef<(() => void) | null>(null)
 
   const dismiss = useCallback(() => setToast(null), [])
-  const api = useMemo<ToastApi>(
-    () => ({
-      show: (t) => {
-        keyRef.current += 1
-        setToast({ ...t, key: keyRef.current })
-      },
-      dismiss,
-    }),
-    [dismiss],
-  )
+  const api = useMemo<ToastApi>(() => {
+    const show = (t: ToastInput) => {
+      keyRef.current += 1
+      undoRef.current = t.actions?.find((a) => a.label === 'Undo')?.onClick ?? null
+      setToast({ ...t, key: keyRef.current, sticky: lastInputKeyboard })
+    }
+    return { show, dismiss }
+  }, [dismiss])
 
   useEffect(() => {
-    if (!toast || paused) return
+    if (!toast || paused || toast.sticky) return
     const t = setTimeout(dismiss, DURATION_MS)
     return () => clearTimeout(t)
   }, [toast, paused, dismiss])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Esc puts away a toast that's waiting (outside fields and dialogs, where Esc means something else).
+      if (e.key === 'Escape' && !editable(e.target) && !document.querySelector('dialog[open]')) return setToast(null)
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return
+      if (editable(e.target) || document.querySelector('dialog[open]')) return
+      const undo = undoRef.current
+      if (!undo) return
+      e.preventDefault()
+      undoRef.current = null
+      undo()
+      keyRef.current += 1
+      setToast({ message: 'Undone', key: keyRef.current, sticky: false })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <Ctx.Provider value={api}>
@@ -69,11 +103,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 type="button"
                 className="btn min-h-9 px-3 font-semibold text-lime hover:bg-lime hover:text-bg"
                 onClick={() => {
+                  if (a.label === 'Undo') undoRef.current = null
                   a.onClick()
                   dismiss()
                 }}
+                title={a.label === 'Undo' ? `Undo (${UNDO_KEYS})` : undefined}
+                aria-keyshortcuts={a.label === 'Undo' ? (MAC ? 'Meta+Z' : 'Control+Z') : undefined}
               >
                 {a.label}
+                {a.label === 'Undo' && (
+                  <kbd className="hidden font-sans text-xs font-normal opacity-70 pointer-fine:inline">{UNDO_KEYS}</kbd>
+                )}
               </button>
             ))}
             <button type="button" className="btn btn-ghost min-h-9 px-2" onClick={dismiss} aria-label="Dismiss">

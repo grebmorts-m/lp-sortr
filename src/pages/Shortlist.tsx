@@ -68,7 +68,7 @@ export default function Shortlist() {
         Shortlist
         {current && (
           <RankingMenu
-            label="Switch ranking list"
+            label="switch list"
             className="group flex min-w-0 items-center gap-1 rounded-lg font-sans text-base font-normal text-muted transition hover:text-fg focus-visible:outline-2 focus-visible:outline-lime"
           >
             <span className="min-w-0 truncate" title={current.name}>
@@ -134,7 +134,8 @@ export default function Shortlist() {
               />
               <button
                 type="button"
-                className="btn btn-ghost min-h-9 whitespace-nowrap ring-1 ring-line"
+                // Wide enough for the longest label, so switching sort doesn't resize the search box.
+                className="btn btn-ghost min-h-9 min-w-[8.5rem] justify-start whitespace-nowrap ring-1 ring-line"
                 onClick={() => setOrder({ sort, desc: !desc })}
                 aria-label={`Order: ${desc ? dir.desc : dir.asc}. Switch to ${desc ? dir.asc : dir.desc}`}
               >
@@ -177,7 +178,7 @@ export default function Shortlist() {
   )
 }
 
-/** Cover and title open the album; "Rank it" once heard; ✕ removes (with Undo in the toast). */
+/** Cover and title open the album; "Rank it" once heard; the bin removes (with Undo in the toast). */
 function ShortlistCard({
   entry,
   eager,
@@ -211,7 +212,7 @@ function ShortlistCard({
           aria-label={`Remove ${entry.title} from your shortlist`}
           title="Remove from shortlist"
         >
-          <Icon name="close" />
+          <Icon name="trash" />
         </button>
       </div>
     </li>

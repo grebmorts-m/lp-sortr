@@ -55,7 +55,7 @@ export default function Ranking() {
     <div>
       <h1 className="mb-1 flex min-w-0 max-w-full font-display text-3xl font-semibold">
         <RankingMenu
-          label="Switch ranking list"
+          label="switch list"
           className="group flex min-w-0 items-center gap-1.5 rounded-lg text-left transition hover:text-lime focus-visible:outline-2 focus-visible:outline-lime"
         >
           <span className="min-w-0 truncate" title={current?.name}>
@@ -66,7 +66,7 @@ export default function Ranking() {
       </h1>
       {ranked.length > 0 && (
         <p className="mb-6 text-sm text-muted">
-          #1 is your favourite. Drag to reorder, or click a rank number to move an album anywhere.
+          #1 is your favourite. Drag to reorder, or <span className="pointer-coarse:hidden">click</span><span className="hidden pointer-coarse:inline">tap</span> a rank number to move an album anywhere.
         </p>
       )}
       {current && <SharedLinks rankingId={current.id} />}
@@ -232,7 +232,8 @@ function RankRow({
         onClick={() => openRank(entry)}
         title={`Move ${entry.title} to another rank`}
         aria-label={`Rank ${rank}. Move ${entry.title} to another rank`}
-        className={`grid h-11 shrink-0 place-items-center rounded-lg font-semibold tabular-nums transition hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-lime ${
+        // On touch there's no hover to reveal it's a button, so it rests with a hairline ring.
+        className={`grid h-11 shrink-0 place-items-center rounded-lg font-semibold tabular-nums transition hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-lime pointer-coarse:ring-1 pointer-coarse:ring-line ${
           top ? 'w-11 text-2xl text-lime' : 'w-10 text-lg text-muted hover:text-fg'
         }`}
       >

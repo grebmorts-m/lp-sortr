@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -36,6 +35,20 @@ interface RankDialogApi {
 
 const Ctx = createContext<RankDialogApi | null>(null)
 
+/** Where focus should start in the dialog's current step; set with `data-autofocus`. */
+export function focusFirst(root: ParentNode | null | undefined) {
+  root?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+}
+
+/** Phones and tablets: don't open the on-screen keyboard unasked. */
+const finePointer = () => typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches
+
+/**
+ * Compare answers per album, kept for this visit, so closing the dialog by accident (Esc, a stray
+ * tap outside) doesn't throw them away. Keyed by the list it was comparing against.
+ */
+const compareMemory = new Map<string, { sig: string; range: [number, number]; history: [number, number][] }>()
+
 export function RankDialogProvider({ children }: { children: ReactNode }) {
   const [album, setAlbum] = useState<Album | null>(null)
   const ref = useRef<HTMLDialogElement>(null)
@@ -43,7 +56,11 @@ export function RankDialogProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const d = ref.current
-    if (album && d && !d.open) d.showModal()
+    if (album && d && !d.open) {
+      d.showModal()
+      // React's autoFocus fires before showModal() and is lost; place focus once the dialog is open.
+      focusFirst(d)
+    }
   }, [album])
 
   const api = useMemo<RankDialogApi>(() => ({ openRank: setAlbum }), [])
@@ -53,11 +70,19 @@ export function RankDialogProvider({ children }: { children: ReactNode }) {
       {children}
       <dialog
         ref={ref}
-        onClose={() => setAlbum(null)}
-        // Clicks on the dialog element itself (not its content) are backdrop clicks.
-        onClick={(e) => e.target === e.currentTarget && close()}
+        onClose={() => {
+          setAlbum(null)
+          // If the button that opened it is gone (the card left the shortlist), don't leave focus on <body>.
+          requestAnimationFrame(() => {
+            if (document.activeElement === document.body) document.getElementById('main')?.focus()
+          })
+        }}
+        // Clicks on the dialog element itself (not its content) are backdrop clicks. Once you've
+        // started answering, a stray tap outside shouldn't close it; Cancel and Esc still do.
+        onClick={(e) => e.target === e.currentTarget && !ref.current?.querySelector('[data-dirty]') && close()}
         aria-labelledby="rank-dialog-title"
-        className="m-auto w-[min(34rem,calc(100vw-1rem))] rounded-2xl bg-surface p-0 text-fg shadow-2xl backdrop:bg-bg/60"
+        // Anchored near the top so it doesn't jump when its height changes between steps.
+        className="mx-auto mb-auto mt-[max(0.5rem,6dvh)] w-[min(34rem,calc(100vw-1rem))] rounded-2xl bg-surface p-0 text-fg shadow-2xl backdrop:bg-bg/60"
       >
         {album && <RankForm key={album.id} album={album} onDone={close} />}
       </dialog>
@@ -86,7 +111,8 @@ function loadMode(): Mode {
 }
 
 function RankForm({ album, onDone }: { album: Album; onDone: () => void }) {
-  const { ranked, addTo, rankOf } = useAlbums()
+  const { ranked, addTo, rankOf, current, rankings } = useAlbums()
+  const formRef = useRef<HTMLFormElement>(null)
   // If it's already ranked, this is a move: place it among the others, starting where it is.
   const currentRank = rankOf(album)
   const self = currentRank ? ranked[currentRank - 1] : null
@@ -126,20 +152,29 @@ function RankForm({ album, onDone }: { album: Album; onDone: () => void }) {
 
   const choosing = mode === 'compare' && !compared && others.length > 0
 
+  // Each step decides where focus starts: More when comparing, the confirm button once it has
+  // landed, the rank field when picking with a mouse. Runs after the step has rendered.
+  useEffect(() => {
+    if (formRef.current?.closest('dialog')?.open) focusFirst(formRef.current)
+  }, [mode, compared])
+
   return (
     <form
+      ref={formRef}
       method="dialog"
       onSubmit={(e) => {
         e.preventDefault()
         if (!choosing) save()
       }}
-      className="flex max-h-[92dvh] flex-col"
+      className="flex max-h-[88dvh] flex-col"
+      data-dirty={compared ? '' : undefined}
     >
       <div className="flex items-center gap-3 border-b border-line p-4">
         <Cover src={album.cover} alt="" size="sm" eager className="size-14 shrink-0" />
         <div className="min-w-0 flex-1">
-          <h2 id="rank-dialog-title" className="text-xs font-medium uppercase tracking-wide text-muted">
-            {moving ? `Move album · now #${currentRank}` : 'Rank album'}
+          <h2 id="rank-dialog-title" className="truncate text-xs font-medium uppercase tracking-wide text-muted">
+            {moving ? `Move in ${current?.name ?? 'your ranking'} · now #${currentRank}` : `Rank in ${current?.name ?? 'your ranking'}`}
+            {rankings.length > 1 && <span className="sr-only"> (one of your {rankings.length} lists)</span>}
           </h2>
           <AlbumMeta album={album} />
         </div>
@@ -167,9 +202,11 @@ function RankForm({ album, onDone }: { album: Album; onDone: () => void }) {
           )}
           {mode === 'compare' && !compared ? (
             <Compare
+              key={String(compared)}
               album={album}
               others={others}
               onPlaced={(s) => {
+                compareMemory.delete(album.id)
                 setSlot(s)
                 setCompared(true)
               }}
@@ -180,13 +217,20 @@ function RankForm({ album, onDone }: { album: Album; onDone: () => void }) {
                 <p className="text-sm text-muted">
                   It lands at <span className="font-semibold tabular-nums text-fg">#{slot + 1}</span>. Nudge it if that's not quite
                   right, or{' '}
-                  <button type="button" className="font-medium text-fg underline underline-offset-2 hover:text-lime" onClick={() => setCompared(false)}>
+                  <button
+                    type="button"
+                    className="font-medium text-fg underline underline-offset-2 hover:text-lime"
+                    onClick={() => {
+                      compareMemory.delete(album.id)
+                      setCompared(false)
+                    }}
+                  >
                     compare again
                   </button>
                   .
                 </p>
               )}
-              <PickSpot album={album} others={others} slot={slot} total={total} place={place} />
+              <PickSpot album={album} others={others} slot={slot} total={total} place={place} focusNumber={!compared && finePointer()} landed={compared} />
             </>
           )}
         </div>
@@ -202,7 +246,11 @@ function RankForm({ album, onDone }: { album: Album; onDone: () => void }) {
           Cancel
         </button>
         {!choosing && (
-          <button type="submit" className="btn btn-primary min-w-32" disabled={busy || (moving && slot === currentRank! - 1)}>
+          <button
+            type="submit"
+            data-autofocus={compared || !finePointer() ? '' : undefined}
+            className="btn btn-primary min-w-32"
+            disabled={busy || (moving && slot === currentRank! - 1)}>
             {busy ? 'Saving…' : moving ? `Move to #${slot + 1}` : `Rank as #${slot + 1}`}
           </button>
         )}
@@ -216,8 +264,16 @@ function RankForm({ album, onDone }: { album: Album; onDone: () => void }) {
  * 8 for 200 albums. Answers can be taken back.
  */
 function Compare({ album, others, onPlaced }: { album: Album; others: Entry[]; onPlaced: (slot: number) => void }) {
-  const [range, setRange] = useState<[number, number]>([0, others.length])
-  const [history, setHistory] = useState<[number, number][]>([])
+  // Answers only carry over if the list is the same as when they were given.
+  const sig = others.map((e) => e.id).join('|')
+  const kept = compareMemory.get(album.id)
+  const resume = kept?.sig === sig ? kept : null
+  const [range, setRange] = useState<[number, number]>(resume?.range ?? [0, others.length])
+  const [history, setHistory] = useState<[number, number][]>(resume?.history ?? [])
+  useEffect(() => {
+    if (history.length) compareMemory.set(album.id, { sig, range, history })
+    else compareMemory.delete(album.id)
+  }, [album.id, sig, range, history])
   const [lo, hi] = range
   const mid = Math.floor((lo + hi) / 2)
   const rival = others[mid]
@@ -236,17 +292,30 @@ function Compare({ album, others, onPlaced }: { album: Album; others: Entry[]; o
     setRange(prev)
   }
 
-  // ← better, → not as good, Backspace takes the last answer back.
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') answer(true)
-    else if (e.key === 'ArrowRight') answer(false)
-    else if (e.key === 'Backspace') back()
-    else return
-    e.preventDefault()
-  }
+  // ↑ or ← more, ↓ or → less, Backspace takes the last answer back. Listens on the whole dialog
+  // (except the mode switch, whose arrows change mode), so it works wherever focus is.
+  const answerRef = useRef({ answer, back })
+  answerRef.current = { answer, back }
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const dialog = rootRef.current?.closest('dialog')
+    if (!dialog) return
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if ((e.target as HTMLElement).closest('[role=radiogroup], input')) return
+      const { answer, back } = answerRef.current
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') answer(true)
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') answer(false)
+      else if (e.key === 'Backspace') back()
+      else return
+      e.preventDefault()
+    }
+    dialog.addEventListener('keydown', onKey)
+    return () => dialog.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
-    <div onKeyDown={onKeyDown} className="flex flex-col gap-4">
+    <div ref={rootRef} className="flex flex-col gap-4" data-dirty={history.length ? '' : undefined}>
       <p className="text-balance text-center text-lg font-medium" aria-live="polite">
         Do you like <span className="font-semibold">{album.title}</span> more than <span className="font-semibold">{rival.title}</span>?
       </p>
@@ -269,8 +338,7 @@ function Compare({ album, others, onPlaced }: { album: Album; others: Entry[]; o
         </figure>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        {/* Autofocus so the arrow keys work straight away. */}
-        <button type="button" autoFocus className="btn btn-quiet min-h-11 text-base" onClick={() => answer(true)}>
+        <button type="button" data-autofocus className="btn btn-quiet min-h-11 text-base" onClick={() => answer(true)}>
           <Icon name="up" />
           More
         </button>
@@ -280,12 +348,12 @@ function Compare({ album, others, onPlaced }: { album: Album; others: Entry[]; o
         </button>
       </div>
       <div className="flex items-center justify-between text-xs text-muted">
-        <button type="button" className="btn btn-ghost -ml-2 min-h-9 px-2 text-xs" onClick={back} disabled={!history.length}>
+        <button type="button" className="btn btn-ghost -ml-2 min-h-11 px-3 text-xs" onClick={back} disabled={!history.length}>
           Take back
         </button>
         <span className="tabular-nums">
           About {left} question{left === 1 ? '' : 's'} left
-          <span className="hidden sm:inline"> · ← more, → less</span>
+          <span className="hidden pointer-fine:inline"> · ↑ more, ↓ less</span>
         </span>
       </div>
     </div>
@@ -299,12 +367,17 @@ function PickSpot({
   slot,
   total,
   place,
+  focusNumber,
+  landed = false,
 }: {
   album: Album
   others: Entry[]
   slot: number
   total: number
   place: (s: number) => void
+  focusNumber: boolean
+  /** Compare already placed it; the line above says where, so skip the instruction. */
+  landed?: boolean
 }) {
   const [numText, setNumText] = useState(String(slot + 1))
   const [find, setFind] = useState('')
@@ -345,17 +418,34 @@ function PickSpot({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-        <label className="flex items-center gap-2">
-          <span className="font-medium text-fg/80">Rank</span>
+      <p className="text-sm text-fg/80 empty:hidden" aria-live="polite">
+        {q
+          ? matchCount
+            ? `${matchCount} match${matchCount === 1 ? '' : 'es'}. Choose one to put yours above it.`
+            : 'No albums match.'
+          : landed
+            ? ''
+            : (
+              <>
+                <span className="pointer-coarse:hidden">Click</span>
+                <span className="hidden pointer-coarse:inline">Tap</span> where it goes
+                <span className="pointer-coarse:hidden">, or drag it</span>.
+              </>
+            )}
+      </p>
+      <div className="flex items-center gap-2 text-sm">
+        <label className="flex shrink-0 items-center gap-2">
+          <span className="sr-only">Rank</span>
+          <span aria-hidden className="text-muted">
+            #
+          </span>
           <input
             type="number"
             inputMode="numeric"
-            // Focus starts here rather than on the mode switch.
-            autoFocus
+            data-autofocus={focusNumber ? '' : undefined}
             min={1}
             max={total}
-            className="input w-20 py-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="input w-16 py-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             value={numText}
             onChange={(e) => {
               setNumText(e.target.value)
@@ -364,12 +454,12 @@ function PickSpot({
             }}
             onBlur={() => place(Math.round(Number(numText) || total) - 1)}
           />
-          <span className="text-fg/80">
-            of <span className="font-semibold tabular-nums">{total}</span>
+          <span className="text-muted">
+            of <span className="tabular-nums">{total}</span>
           </span>
         </label>
         {others.length > 8 && (
-          <div className="relative ml-auto min-w-0 flex-1 basis-40">
+          <div className="relative min-w-0 flex-1">
             <Icon name="search" className="pointer-events-none absolute inset-y-0 left-2.5 my-auto size-4 text-muted" />
             <input
               type="search"
@@ -389,13 +479,6 @@ function PickSpot({
           </div>
         )}
       </div>
-      <p className="-mt-1 text-xs text-muted" aria-live="polite">
-        {q
-          ? matchCount
-            ? `${matchCount} match${matchCount === 1 ? '' : 'es'}. Click an album to place yours above it.`
-            : 'No albums match.'
-          : 'Drag it, use the arrows, or click an album to place yours above it.'}
-      </p>
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={ids} strategy={verticalListSortingStrategy}>
@@ -427,6 +510,18 @@ function PickSpot({
                   onPlaceAbove={() => place(i < slot ? i : i - 1)}
                 />
               ),
+            )}
+            {slot < others.length && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => place(others.length)}
+                  className="flex min-h-10 w-full items-center gap-2 rounded-lg py-1 pl-12 pr-2 pointer-coarse:pl-3 text-left text-muted transition hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-lime"
+                >
+                  <span className="w-7 shrink-0 text-right tabular-nums">{total}</span>
+                  <span>Put it last</span>
+                </button>
+              </li>
             )}
           </ol>
         </SortableContext>
@@ -462,7 +557,7 @@ function NewRow({
         rowRef.current = el
       }}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`relative my-1 flex items-center gap-2 rounded-lg bg-lime-soft py-1 pl-1 pr-1 ring-1 ring-lime ${isDragging ? 'z-10 shadow-lg' : ''}`}
+      className={`relative my-1 flex items-center gap-2 rounded-lg bg-lime-soft py-1 pl-1 pr-1 ring-1 ring-lime pointer-coarse:pl-3 ${isDragging ? 'z-10 shadow-lg' : ''}`}
     >
       <button
         type="button"
@@ -470,13 +565,14 @@ function NewRow({
         {...attributes}
         {...listeners}
         aria-label={`Drag ${album.title} to its place`}
-        className="grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-md text-lime active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-lime"
+        // Touch has the arrows and tap-to-place; the grip is for mouse and keyboard.
+        className="grid size-11 shrink-0 cursor-grab touch-none pointer-coarse:hidden place-items-center rounded-md text-lime active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-lime"
       >
         <Icon name="grip" />
       </button>
       <span className="w-7 shrink-0 text-right font-semibold tabular-nums text-lime">{rank}</span>
       <Cover src={album.cover} alt="" size="sm" eager className="size-8 shrink-0" />
-      <span className="min-w-0 flex-1 truncate font-medium">{album.title}</span>
+      <span className="line-clamp-2 min-w-0 flex-1 font-medium leading-snug">{album.title}</span>
       <button type="button" className="btn btn-ghost size-11 shrink-0 p-0" disabled={!canUp} onClick={onUp} aria-label="Move up one place">
         <Icon name="chevronUp" />
       </button>
@@ -509,8 +605,8 @@ function OtherRow({
       <button
         type="button"
         onClick={onPlaceAbove}
-        aria-label={`Place above #${rank} ${entry.title}`}
-        className={`group flex w-full items-center gap-2 rounded-lg py-1 pl-12 pr-2 text-left transition hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-lime ${
+        aria-label={`Put it at #${rank}, above ${entry.title}`}
+        className={`group flex w-full items-center gap-2 rounded-lg py-1 pl-12 pr-2 pointer-coarse:pl-3 text-left transition hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-lime ${
           match ? 'bg-surface-2 text-fg ring-1 ring-line' : dim ? 'text-faint' : 'text-muted'
         }`}
       >
@@ -519,7 +615,7 @@ function OtherRow({
         <span className="min-w-0 flex-1 truncate">
           <span className={match ? 'font-medium' : 'text-fg/90'}>{entry.title}</span> <span>· {entry.artist}</span>
         </span>
-        <span className="hidden shrink-0 text-xs text-lime group-hover:inline">Place above</span>
+        <span className="hidden shrink-0 text-xs text-lime group-hover:inline">Put it here</span>
       </button>
     </li>
   )

@@ -12,6 +12,8 @@ const PATHS = {
   sortAsc: 'M4 13V3M1.5 5.5 4 3l2.5 2.5M8.5 4h6M8.5 8h4.5M8.5 12h3',
   sortDesc: 'M4 3v10M1.5 10.5 4 13l2.5-2.5M8.5 4h3M8.5 8h4.5M8.5 12h6',
   trash: 'M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9',
+  bookmark: 'M4.5 2.5h7v11L8 10.5l-3.5 3z',
+  person: 'M8 8a2.75 2.75 0 1 0 0-5.5A2.75 2.75 0 0 0 8 8zM2.75 14c.5-2.75 2.6-4 5.25-4s4.75 1.25 5.25 4',
 } as const
 
 export type IconName = keyof typeof PATHS
@@ -19,7 +21,7 @@ export type IconName = keyof typeof PATHS
 /** 16px unless `className` sets its own `size-*`. */
 export default function Icon({ name, className = '' }: { name: IconName; className?: string }) {
   const size = /(^|\s)size-/.test(className) ? '' : 'size-4'
-  const thin = name === 'external' || name === 'trash' || name === 'sortAsc' || name === 'sortDesc'
+  const thin = name === 'external' || name === 'trash' || name === 'bookmark' || name === 'person' || name === 'sortAsc' || name === 'sortDesc'
   return (
     <svg
       viewBox="0 0 16 16"

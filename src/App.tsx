@@ -79,7 +79,7 @@ function MainApp() {
           <RankDialogProvider>
             <Header />
             {userId && !importPending() && <ImportOffer key={version} onImported={imported} />}
-            <main className="mx-auto max-w-5xl px-4 pb-16 pt-6">
+            <main id="main" tabIndex={-1} className="mx-auto max-w-5xl px-4 pb-16 pt-6 outline-none">
               <Routes>
                 <Route path="/" element={<Search />} />
                 <Route path="/ranking" element={<Ranking />} />

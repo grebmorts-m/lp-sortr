@@ -270,10 +270,12 @@ export function AlbumsProvider({ store, children }: { store: AlbumStore; childre
               <span className="tabular-nums">
                 #{at + 1} of {target.length + 1}
               </span>
+              {rankings.length > 1 && current && <> in {current.name}</>}
             </>
           ) : (
             <>
               <strong className="font-semibold">{entry.title}</strong> added to your shortlist
+              {rankings.length > 1 && current && <> for {current.name}</>}
             </>
           )
         return commit(withEntries([...entries.filter((e) => !sameEntry(e, entry)), entry]), () => store.save(entry), {

@@ -9,19 +9,21 @@ export default function PasswordInput({
   invalid = false,
   describedBy,
   id,
+  className = '',
 }: {
   value: string
   onChange: (v: string) => void
   visible: boolean
   onToggle: () => void
-  placeholder: string
+  placeholder?: string
   autoComplete: string
   invalid?: boolean
   describedBy?: string
   id?: string
+  className?: string
 }) {
   return (
-    <div className="relative">
+    <div className={`relative ${className}`}>
       <input
         id={id}
         className={`input pr-11 ${invalid ? 'border-red-500/60 focus:border-red-500/80 focus:ring-red-500/20' : ''}`}

@@ -19,11 +19,16 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  type Field = 'username' | 'password' | 'confirm'
+  /** Problems found on submit, shown under their own field. The banner is for the server's answer. */
+  const [fieldErr, setFieldErr] = useState<Partial<Record<Field, string>>>({})
+
   const setMode = (m: typeof mode) => {
     setModeRaw(m)
     setConfirm('')
     setShowPw(false)
     setError(null)
+    setFieldErr({})
   }
 
   const register = mode === 'register'
@@ -34,13 +39,15 @@ export default function Login() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (!username.trim()) return setError('Enter your username.')
-    if (!password) return setError('Enter your password.')
-    if (register) {
-      if (!nameOk) return setError(`Usernames need ${USERNAME_RULE}.`)
-      if (!longEnough) return setError(`Passwords need at least ${MIN_PASSWORD} characters.`)
-      if (!matches) return setError("The two passwords don't match.")
-    }
+    const errs: Partial<Record<Field, string>> = {}
+    if (!username.trim()) errs.username = 'Enter your username.'
+    else if (register && !nameOk) errs.username = `Usernames need ${USERNAME_RULE}.`
+    if (!password) errs.password = 'Enter your password.'
+    else if (register && !longEnough) errs.password = `Needs at least ${MIN_PASSWORD} characters.`
+    if (register && password && !matches) errs.confirm = "The two passwords don't match."
+    setFieldErr(errs)
+    const first = (['username', 'password', 'confirm'] as const).find((f) => errs[f])
+    if (first) return document.getElementById(`login-${first}`)?.focus()
     setBusy(true)
     try {
       await (mode === 'login' ? signIn : signUp)(username, password)
@@ -50,6 +57,9 @@ export default function Login() {
       setBusy(false)
     }
   }
+
+  const label = 'text-sm font-medium text-fg/90'
+  const hint = (bad: boolean) => `-mt-1 text-xs ${bad ? 'text-red-300' : 'text-muted'}`
 
   return (
     <div className="grid min-h-dvh place-items-center px-4">
@@ -73,73 +83,74 @@ export default function Login() {
               inset
             />
             <ErrorBanner message={error} />
-            <label htmlFor="login-username" className="sr-only">
+            <label htmlFor="login-username" className={`${label} mt-1`}>
               Username
             </label>
             <input
               id="login-username"
-              className="input"
-              placeholder="Username"
+              className={`input -mt-1.5 ${fieldErr.username ? 'border-red-500/60 focus:border-red-500/80 focus:ring-red-500/20' : ''}`}
               autoComplete="username"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              aria-describedby={register ? 'username-hint' : undefined}
-              aria-invalid={register && username !== '' && !nameOk ? true : undefined}
+              onChange={(e) => {
+                setUsername(e.target.value)
+                setFieldErr((f) => ({ ...f, username: undefined }))
+              }}
+              aria-describedby={register || fieldErr.username ? 'username-hint' : undefined}
+              aria-invalid={fieldErr.username || (register && username !== '' && !nameOk) ? true : undefined}
             />
-            {register && (
-              <p id="username-hint" className={`-mt-1 text-xs ${username && !nameOk ? 'text-red-300' : 'text-muted'}`}>
-                {USERNAME_RULE}
+            {(register || fieldErr.username) && (
+              <p id="username-hint" className={hint(!!fieldErr.username || (register && !!username && !nameOk))}>
+                {fieldErr.username ?? USERNAME_RULE}
               </p>
             )}
-            <label htmlFor="login-password" className="sr-only">
+            <label htmlFor="login-password" className={label}>
               Password
             </label>
             <PasswordInput
               id="login-password"
-              placeholder="Password"
+              className="-mt-1.5"
               autoComplete={register ? 'new-password' : 'current-password'}
               value={password}
-              onChange={setPassword}
+              onChange={(v) => {
+                setPassword(v)
+                setFieldErr((f) => ({ ...f, password: undefined }))
+              }}
               visible={showPw}
               onToggle={() => setShowPw((v) => !v)}
-              describedBy={register ? 'pw-hint' : undefined}
+              invalid={!!fieldErr.password}
+              describedBy={register || fieldErr.password ? 'pw-hint' : undefined}
             />
+            {(register || fieldErr.password) && (
+              <p id="pw-hint" className={hint(!!fieldErr.password || (register && !!password && !longEnough))}>
+                {fieldErr.password ?? `At least ${MIN_PASSWORD} characters`}
+              </p>
+            )}
             {register && (
               <>
-                {!confirm && (
-                  <p id="pw-hint" className={`-mt-1 text-xs ${password && !longEnough ? 'text-red-300' : 'text-muted'}`}>
-                    At least {MIN_PASSWORD} characters
-                  </p>
-                )}
-                <label htmlFor="login-confirm" className="sr-only">
+                <label htmlFor="login-confirm" className={label}>
                   Confirm password
                 </label>
                 <PasswordInput
                   id="login-confirm"
-                  placeholder="Confirm password"
+                  className="-mt-1.5"
                   autoComplete="new-password"
                   value={confirm}
-                  onChange={setConfirm}
+                  onChange={(v) => {
+                    setConfirm(v)
+                    setFieldErr((f) => ({ ...f, confirm: undefined }))
+                  }}
                   visible={showPw}
                   onToggle={() => setShowPw((v) => !v)}
-                  invalid={confirm !== '' && !matches}
+                  invalid={!!fieldErr.confirm || (confirm !== '' && !matches)}
                   describedBy="confirm-hint"
                 />
-                {confirm && (
-                  <p
-                    id="confirm-hint"
-                    aria-live="polite"
-                    className={`-mt-1 flex items-center gap-1 text-xs ${matches ? 'text-muted' : 'text-red-300'}`}
-                  >
-                    {matches && longEnough && <Icon name="check" className="size-3.5 text-lime" />}
-                    {matches
-                      ? longEnough
-                        ? 'Passwords match'
-                        : `Passwords match, but need at least ${MIN_PASSWORD} characters`
-                      : "Passwords don't match"}
+                {(confirm || fieldErr.confirm) && (
+                  <p id="confirm-hint" aria-live="polite" className={`${hint(!matches)} flex items-center gap-1`}>
+                    {matches && <Icon name="check" className="size-3.5 text-lime" />}
+                    {matches ? 'Passwords match' : (fieldErr.confirm ?? "Passwords don't match")}
                   </p>
                 )}
               </>
@@ -161,7 +172,9 @@ export default function Login() {
         )}
 
         <div className="mt-6 text-center">
-          <button className="btn btn-ghost" onClick={tryAsGuest}>Just try it out →</button>
+          <button className="btn btn-ghost ring-1 ring-line" onClick={tryAsGuest}>
+            Just try it out
+          </button>
           <p className="mt-1 text-xs text-muted">No account needed. Saved in this browser.</p>
         </div>
       </div>
