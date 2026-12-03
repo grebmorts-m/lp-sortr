@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from 'react'
-import { useAuth } from '../auth/AuthContext'
+import { USERNAME, USERNAME_RULE, normalizeUsername, useAuth } from '../auth/AuthContext'
 import { supabase } from '../data/supabase'
 import ErrorBanner from '../components/ErrorBanner'
+import Icon from '../components/Icon'
 import PasswordInput from '../components/PasswordInput'
+import Segmented from '../components/Segmented'
 
 const MIN_PASSWORD = 6
 
 export default function Login() {
-  const { signIn, signUp, tryAsGuest } = useAuth()
-  const [mode, setModeRaw] = useState<'login' | 'register'>('login')
+  const { signIn, signUp, tryAsGuest, loginMode } = useAuth()
+  const [mode, setModeRaw] = useState<'login' | 'register'>(loginMode)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -27,15 +29,17 @@ export default function Login() {
   const register = mode === 'register'
   const longEnough = password.length >= MIN_PASSWORD
   const matches = confirm === password
-  const canSubmit = username.trim() !== '' && password !== '' && (!register || (longEnough && matches))
+  const nameOk = USERNAME.test(normalizeUsername(username))
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError(null)
-    if (!canSubmit) {
-      if (register && !longEnough) return setError(`Password must be at least ${MIN_PASSWORD} characters.`)
-      if (register && !matches) return setError("Passwords don't match.")
-      return
+    if (!username.trim()) return setError('Enter your username.')
+    if (!password) return setError('Enter your password.')
+    if (register) {
+      if (!nameOk) return setError(`Usernames need ${USERNAME_RULE}.`)
+      if (!longEnough) return setError(`Passwords need at least ${MIN_PASSWORD} characters.`)
+      if (!matches) return setError("The two passwords don't match.")
     }
     setBusy(true)
     try {
@@ -47,11 +51,6 @@ export default function Login() {
     }
   }
 
-  const tabCls = (m: typeof mode) =>
-    `flex-1 rounded-md py-1.5 text-sm font-medium transition ${
-      mode === m ? 'bg-surface-2 shadow-sm' : 'text-muted hover:text-fg'
-    }`
-
   return (
     <div className="grid min-h-dvh place-items-center px-4">
       <div className="w-full max-w-sm">
@@ -61,14 +60,45 @@ export default function Login() {
         </div>
 
         {supabase ? (
-          <form onSubmit={submit} className="flex flex-col gap-3 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line">
-            <div className="flex gap-1 rounded-lg bg-surface-2 p-1">
-              <button type="button" className={tabCls('login')} onClick={() => setMode('login')}>Log in</button>
-              <button type="button" className={tabCls('register')} onClick={() => setMode('register')}>Create account</button>
-            </div>
+          <form onSubmit={submit} noValidate className="flex flex-col gap-3 rounded-2xl bg-surface p-5 ring-1 ring-line">
+            <Segmented
+              options={[
+                ['login', 'Log in'],
+                ['register', 'Create account'],
+              ]}
+              value={mode}
+              onChange={setMode}
+              label="Log in or create an account"
+              stretch
+              inset
+            />
             <ErrorBanner message={error} />
-            <input className="input" placeholder="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
+            <label htmlFor="login-username" className="sr-only">
+              Username
+            </label>
+            <input
+              id="login-username"
+              className="input"
+              placeholder="Username"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              aria-describedby={register ? 'username-hint' : undefined}
+              aria-invalid={register && username !== '' && !nameOk ? true : undefined}
+            />
+            {register && (
+              <p id="username-hint" className={`-mt-1 text-xs ${username && !nameOk ? 'text-red-300' : 'text-muted'}`}>
+                {USERNAME_RULE}
+              </p>
+            )}
+            <label htmlFor="login-password" className="sr-only">
+              Password
+            </label>
             <PasswordInput
+              id="login-password"
               placeholder="Password"
               autoComplete={register ? 'new-password' : 'current-password'}
               value={password}
@@ -80,11 +110,15 @@ export default function Login() {
             {register && (
               <>
                 {!confirm && (
-                  <p id="pw-hint" className={`-mt-1 text-xs ${password && !longEnough ? 'text-red-400' : 'text-muted'}`}>
+                  <p id="pw-hint" className={`-mt-1 text-xs ${password && !longEnough ? 'text-red-300' : 'text-muted'}`}>
                     At least {MIN_PASSWORD} characters
                   </p>
                 )}
+                <label htmlFor="login-confirm" className="sr-only">
+                  Confirm password
+                </label>
                 <PasswordInput
+                  id="login-confirm"
                   placeholder="Confirm password"
                   autoComplete="new-password"
                   value={confirm}
@@ -95,26 +129,34 @@ export default function Login() {
                   describedBy="confirm-hint"
                 />
                 {confirm && (
-                  <p id="confirm-hint" aria-live="polite" className={`-mt-1 text-xs ${matches ? 'text-lime' : 'text-red-400'}`}>
+                  <p
+                    id="confirm-hint"
+                    aria-live="polite"
+                    className={`-mt-1 flex items-center gap-1 text-xs ${matches ? 'text-muted' : 'text-red-300'}`}
+                  >
+                    {matches && longEnough && <Icon name="check" className="size-3.5 text-lime" />}
                     {matches
                       ? longEnough
-                        ? 'Passwords match ✓'
+                        ? 'Passwords match'
                         : `Passwords match, but need at least ${MIN_PASSWORD} characters`
                       : "Passwords don't match"}
                   </p>
                 )}
               </>
             )}
-            <button className="btn btn-primary py-2" disabled={busy || !canSubmit}>
-              {busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}
+            <button className="btn btn-primary py-2" disabled={busy}>
+              {busy ? (register ? 'Creating account…' : 'Logging in…') : register ? 'Create account' : 'Log in'}
             </button>
-            {mode === 'register' && (
-              <p className="text-xs text-muted">Anything you added while trying it out in this browser will be moved to your new account.</p>
+            {register && (
+              <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-muted marker:text-faint">
+                <li>Anything you added while trying it out in this browser moves to your new account.</li>
+                <li>There's no password reset by email, so keep your password somewhere safe.</li>
+              </ul>
             )}
           </form>
         ) : (
           <p className="rounded-xl bg-surface p-4 text-center text-sm text-muted">
-            Accounts aren't configured on this deployment yet.
+            Accounts aren't set up on this site yet, but you can still try everything below.
           </p>
         )}
 

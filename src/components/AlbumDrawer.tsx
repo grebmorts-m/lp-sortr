@@ -1,77 +1,144 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { formatDuration, getAlbumDetails } from '../data/musicbrainz'
 import { getItunesDetails } from '../data/itunes'
+import { friendlyError } from '../data/errors'
 import type { Album, AlbumDetails } from '../data/types'
 import Cover from './Cover'
 import ErrorBanner from './ErrorBanner'
+import Icon from './Icon'
+import ListButtons from './ListButtons'
 import { useAlbums } from '../data/AlbumsContext'
+import { useRankDialog } from './RankDialog'
 
 type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ok'; details: AlbumDetails }
 
-export default function AlbumDrawer({ album, onClose }: { album: Album | null; onClose: () => void }) {
-  const open = album !== null
+const SLIDE_MS = 200
+
+/**
+ * Album details in a sheet: from the bottom on phones, from the right on wider screens. A native
+ * modal dialog, so focus stays inside and returns to where it was on close. `readOnly` (shared
+ * pages) leaves out the list actions.
+ */
+export default function AlbumDrawer({
+  album,
+  onClose,
+  readOnly = false,
+}: {
+  album: Album | null
+  onClose: () => void
+  readOnly?: boolean
+}) {
   // Keep showing the last album while the close animation runs.
   const [shown, setShown] = useState<Album | null>(album)
   const [visible, setVisible] = useState(false)
-  const closeRef = useRef<HTMLButtonElement>(null)
+  const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
   useEffect(() => {
+    const d = ref.current
     if (album) {
       setShown(album)
+      if (d && !d.open) d.showModal()
       const raf = requestAnimationFrame(() => setVisible(true))
       return () => cancelAnimationFrame(raf)
     }
     setVisible(false)
-    const t = setTimeout(() => setShown(null), 200)
+    const t = setTimeout(() => {
+      d?.close()
+      setShown(null)
+    }, SLIDE_MS)
     return () => clearTimeout(t)
   }, [album])
 
+  // The page behind shouldn't scroll while the sheet is up.
   useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    const prevOverflow = document.body.style.overflow
+    if (!album) return
+    const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    document.addEventListener('keydown', onKey)
-    closeRef.current?.focus()
     return () => {
-      document.body.style.overflow = prevOverflow
-      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prev
     }
-  }, [open, onClose])
-
-  if (!shown) return null
+  }, [album])
 
   return (
-    <div className="fixed inset-0 z-50">
-      <div
-        className={`absolute inset-0 bg-bg/50 transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
-        onClick={onClose}
-        aria-hidden
-      />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className={`absolute inset-x-0 bottom-0 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-2xl bg-surface shadow-2xl ring-1 ring-line transition-transform duration-200 ease-out
-          sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-full sm:max-w-md sm:rounded-none
-          ${visible ? 'translate-y-0 sm:translate-x-0' : 'translate-y-full sm:translate-x-full sm:translate-y-0'}`}
-      >
-        <div className="flex items-center justify-between border-b border-line px-4 py-2">
-          <span className="text-sm font-medium text-muted">Album info</span>
-          <button ref={closeRef} className="btn btn-ghost px-2" onClick={onClose} aria-label="Close">
-            ✕
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      // Esc: slide out first, then close.
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      // Clicks on the dialog element itself (not its content) are backdrop clicks.
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className={`fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-hidden rounded-t-2xl bg-surface p-0 text-fg shadow-2xl ring-1 ring-line transition-transform duration-200 ease-out backdrop:bg-bg/50
+        sm:inset-y-0 sm:left-auto sm:right-0 sm:h-dvh sm:max-h-none sm:max-w-md sm:rounded-none
+        ${visible ? 'translate-y-0 sm:translate-x-0' : 'translate-y-full sm:translate-x-full sm:translate-y-0'}`}
+    >
+      {shown && (
+        <div className="flex h-full max-h-[85dvh] flex-col sm:max-h-none">
+          <div className="flex items-center justify-between border-b border-line py-1 pl-4 pr-1.5">
+            <span className="text-sm font-medium text-muted">Album info</span>
+            <button className="btn btn-ghost size-10 p-0" onClick={onClose} aria-label="Close" autoFocus>
+              <Icon name="close" />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+            <DrawerBody key={shown.id} album={shown} titleId={titleId} />
+          </div>
+          {!readOnly && <DrawerActions album={shown} onClose={onClose} />}
+        </div>
+      )}
+    </dialog>
+  )
+}
+
+/** Where the album is in your lists, and what you can do with it from here. */
+function DrawerActions({ album, onClose }: { album: Album; onClose: () => void }) {
+  const { listOf, rankOf, ranked, remove } = useAlbums()
+  const { openRank } = useRankDialog()
+  const list = listOf(album)
+  const rank = rankOf(album)
+
+  return (
+    <div className="flex items-center gap-2 border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {list === null ? (
+        <ListButtons album={album} className="flex-1" />
+      ) : (
+        <>
+          <p className="min-w-0 flex-1 truncate text-sm text-muted">
+            {list === 'ranked' ? (
+              <>
+                Ranked{' '}
+                <span className={`font-semibold tabular-nums ${rank && rank <= 3 ? 'text-lime' : 'text-fg'}`}>#{rank}</span> of{' '}
+                <span className="tabular-nums">{ranked.length}</span>
+              </>
+            ) : (
+              'On your shortlist'
+            )}
+          </p>
+          <button className={`btn ${list === 'ranked' ? 'btn-quiet' : 'btn-primary'} min-h-9`} onClick={() => openRank(album)}>
+            {list === 'ranked' ? 'Move…' : 'Rank it'}
           </button>
-        </div>
-        <div className="overflow-y-auto overscroll-contain p-4">
-          <DrawerBody key={shown.id} album={shown} titleId={titleId} onClose={onClose} />
-        </div>
-      </aside>
+          <button
+            className="btn btn-ghost min-h-9 hover:text-red-300"
+            onClick={() => {
+              // The toast offers Undo, so no confirmation step.
+              remove(album)
+              onClose()
+            }}
+            title={`Remove from your ${list === 'ranked' ? 'ranking' : 'shortlist'}`}
+          >
+            <Icon name="trash" />
+            Remove
+          </button>
+        </>
+      )}
     </div>
   )
 }
 
-function DrawerBody({ album, titleId, onClose }: { album: Album; titleId: string; onClose: () => void }) {
+function DrawerBody({ album, titleId }: { album: Album; titleId: string }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
@@ -82,10 +149,17 @@ function DrawerBody({ album, titleId, onClose }: { album: Album; titleId: string
       ? getItunesDetails(album.itunesId, album.mbid)
       : album.mbid
         ? getAlbumDetails(album.mbid)
-        : Promise.reject(new Error('No details available.'))
+        : Promise.reject(new Error('missing'))
     load
       .then((details) => alive && setLoad({ status: 'ok', details }))
-      .catch((e) => alive && setLoad({ status: 'error', message: e instanceof Error ? e.message : String(e) }))
+      .catch(
+        (e) =>
+          alive &&
+          setLoad({
+            status: 'error',
+            message: e instanceof Error && e.message === 'missing' ? 'No track list or details for this album.' : friendlyError(e, 'load the details'),
+          }),
+      )
     return () => {
       alive = false
     }
@@ -94,12 +168,12 @@ function DrawerBody({ album, titleId, onClose }: { album: Album; titleId: string
   return (
     <>
       <div className="flex gap-4 sm:flex-col">
-        <Cover src={album.cover} alt={album.title} size="lg" eager className="w-28 shrink-0 shadow-md sm:w-full" />
+        <Cover src={album.cover} alt={`Cover of ${album.title}`} size="lg" eager className="w-28 shrink-0 sm:w-full" />
         <div className="min-w-0">
           <h2 id={titleId} className="font-display text-2xl font-semibold leading-tight">{album.title}</h2>
           <p className="mt-0.5 text-muted">
             {album.artist}
-            {album.year && <span className="text-muted"> · {album.year}</span>}
+            {album.year && <span> · {album.year}</span>}
           </p>
         </div>
       </div>
@@ -117,7 +191,6 @@ function DrawerBody({ album, titleId, onClose }: { album: Album; titleId: string
         {load.status === 'ok' && <Details d={load.details} />}
       </div>
 
-      <RemoveFromList album={album} onRemoved={onClose} />
     </>
   )
 }
@@ -161,7 +234,7 @@ function Details({ d }: { d: AlbumDetails }) {
       )}
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Tracks</h3>
+        <h3 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">Tracks</h3>
         {d.discs.length === 0 ? (
           <p className="text-sm text-muted">No track listing available.</p>
         ) : (
@@ -200,13 +273,15 @@ function Details({ d }: { d: AlbumDetails }) {
 
       <section className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {d.links.map((l) => (
-          <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="text-lime hover:underline">
-            {l.label} ↗
+          <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-lime underline-offset-4 hover:underline">
+            {l.label}
+            <Icon name="external" className="size-3.5" />
           </a>
         ))}
         {d.musicbrainzUrl && (
-          <a href={d.musicbrainzUrl} target="_blank" rel="noreferrer" className="text-lime hover:underline">
-            View on MusicBrainz ↗
+          <a href={d.musicbrainzUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-lime underline-offset-4 hover:underline">
+            View on MusicBrainz
+            <Icon name="external" className="size-3.5" />
           </a>
         )}
       </section>
@@ -216,7 +291,7 @@ function Details({ d }: { d: AlbumDetails }) {
 
 function Skeleton() {
   return (
-    <div className="animate-pulse space-y-3" aria-label="Loading album details">
+    <div role="status" className="animate-pulse space-y-3" aria-label="Loading album details">
       <div className="flex gap-2">
         <div className="h-5 w-20 rounded-full bg-surface-2" />
         <div className="h-5 w-16 rounded-full bg-surface-2" />
@@ -224,48 +299,6 @@ function Skeleton() {
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="h-4 rounded bg-surface-2" style={{ width: `${60 + ((i * 37) % 40)}%` }} />
       ))}
-    </div>
-  )
-}
-
-/** Shown for saved albums: "Remove" reveals a confirmation before deleting. */
-function RemoveFromList({ album, onRemoved }: { album: Album; onRemoved: () => void }) {
-  const { listOf, remove } = useAlbums()
-  const [confirming, setConfirming] = useState(false)
-  const list = listOf(album)
-  if (!list) return null
-
-  if (!confirming) {
-    return (
-      <button
-        className="btn mt-8 w-full text-red-400 ring-1 ring-red-900 hover:bg-red-950/50"
-        onClick={() => setConfirming(true)}
-      >
-        Remove
-      </button>
-    )
-  }
-
-  return (
-    <div role="alertdialog" aria-label="Confirm removal" className="mt-8 rounded-lg border border-red-900 bg-red-950/40 p-3">
-      <p className="mb-2 text-sm text-red-300">
-        Remove <strong>{album.title}</strong> from your {list === 'ranked' ? 'ranking' : 'shortlist'}? This can't be undone.
-      </p>
-      <div className="flex gap-1.5">
-        <button
-          className="btn flex-1 bg-red-600 text-fg hover:bg-red-700"
-          onClick={() => {
-            remove(album)
-            onRemoved()
-          }}
-          autoFocus
-        >
-          Yes, Remove This Album
-        </button>
-        <button className="btn btn-ghost flex-1 ring-1 ring-line" onClick={() => setConfirming(false)}>
-          Cancel
-        </button>
-      </div>
     </div>
   )
 }

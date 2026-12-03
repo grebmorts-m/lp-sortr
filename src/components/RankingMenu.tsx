@@ -89,7 +89,7 @@ export default function RankingMenu({
               <button
                 type="button"
                 role="menuitem"
-                className={`${MENU_ITEM_CLASS} text-red-300 hover:bg-red-400`}
+                className={`${MENU_ITEM_CLASS} text-red-300 hover:bg-red-950/70! hover:text-red-200!`}
                 onClick={action(() => dialogs.remove(current))}
               >
                 <Icon d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 9h6l.5-9" />

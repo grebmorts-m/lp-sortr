@@ -3,7 +3,9 @@ import { useAuth } from '../auth/AuthContext'
 import { useAlbums } from '../data/AlbumsContext'
 import { copyOrShare, shareUrl, useShares } from '../data/shares'
 import type { OwnShare, Ranking } from '../data/types'
+import Icon from './Icon'
 import Segmented from './Segmented'
+import { friendlyError } from '../data/errors'
 
 type Mode =
   | { kind: 'create' }
@@ -118,9 +120,18 @@ function NameForm({ ranking, onDone }: { ranking: Ranking | null; onDone: () => 
   )
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
 function DeleteForm({ ranking, onDone }: { ranking: Ranking; onDone: () => void }) {
-  const { deleteRanking, rankings } = useAlbums()
+  const { deleteRanking, rankings, countsFor } = useAlbums()
+  const shareCount = useShares().sharesFor(ranking.id).length
   const last = rankings.length <= 1
+  const counts = countsFor(ranking.id)
+  const lost = [
+    plural(counts.ranked, 'ranked album'),
+    plural(counts.shortlist, 'shortlisted album'),
+    ...(shareCount ? [plural(shareCount, 'shared link')] : []),
+  ]
 
   return (
     <form
@@ -137,7 +148,9 @@ function DeleteForm({ ranking, onDone }: { ranking: Ranking; onDone: () => void 
         <p className="text-sm text-muted">
           {last
             ? "This is your only list, so it can't be deleted."
-            : 'Its ranking, shortlist and shared links will be deleted. This can’t be undone.'}
+            : `Its ${lost.slice(0, -1).join(', ')} and ${lost.at(-1)} will be deleted. You can undo it for a few seconds afterwards${
+                shareCount ? ', but shared links stop working for good' : ''
+              }.`}
         </p>
       </div>
       <div className="flex justify-end gap-2 border-t border-line p-4">
@@ -145,8 +158,8 @@ function DeleteForm({ ranking, onDone }: { ranking: Ranking; onDone: () => void 
           {last ? 'OK' : 'Cancel'}
         </button>
         {!last && (
-          <button type="submit" className="btn bg-red-400 text-bg hover:bg-red-400/85">
-            Delete
+          <button type="submit" className="btn btn-danger">
+            Delete list
           </button>
         )}
       </div>
@@ -189,7 +202,7 @@ function ShareForm({ ranking, onDone }: { ranking: Ranking; onDone: () => void }
         try {
           setCreated(await shares.create({ ranking, title, from, to, ranked }))
         } catch (err) {
-          setError(err instanceof Error ? err.message : String(err))
+          setError(friendlyError(err, 'share it'))
         } finally {
           setBusy(false)
         }
@@ -233,7 +246,11 @@ function ShareForm({ ranking, onDone }: { ranking: Ranking; onDone: () => void }
             </div>
           </>
         )}
-        {error && <p className="text-sm text-red-300">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-red-300">
+            {error}
+          </p>
+        )}
       </div>
       <div className="flex justify-end gap-2 border-t border-line p-4">
         <button type="button" className={BTN_SECONDARY} onClick={onDone}>
@@ -283,7 +300,7 @@ function ShareCreated({ share, onDone }: { share: OwnShare; onDone: () => void }
     <div>
       <div className="flex flex-col gap-3 p-5">
         <h2 id="ranking-dialog-title" className="font-medium">
-          Shared!
+          Link ready
         </h2>
         <p className="text-sm text-muted">Anyone with this link can view “{share.title}”.</p>
         <input
@@ -340,7 +357,14 @@ export function CopyButton({
         }
       }}
     >
-      {done ? 'Copied ✓' : (children ?? 'Copy link')}
+      {done ? (
+        <>
+          <Icon name="check" className="size-3.5" />
+          Copied
+        </>
+      ) : (
+        (children ?? 'Copy link')
+      )}
     </button>
   )
 }
@@ -356,7 +380,7 @@ function UnshareForm({ share, onDone }: { share: OwnShare; onDone: () => void })
           await shares.remove(share.id)
           onDone()
         } catch (err) {
-          setError(err instanceof Error ? err.message : String(err))
+          setError(friendlyError(err, 'unshare it'))
         }
       }}
     >
@@ -365,13 +389,17 @@ function UnshareForm({ share, onDone }: { share: OwnShare; onDone: () => void })
           Unshare “<span className="break-words">{share.title}</span>”?
         </h2>
         <p className="text-sm text-muted">The link will stop working for everyone.</p>
-        {error && <p className="text-sm text-red-300">{error}</p>}
+        {error && (
+          <p role="alert" className="text-sm text-red-300">
+            {error}
+          </p>
+        )}
       </div>
       <div className="flex justify-end gap-2 border-t border-line p-4">
         <button type="button" className={BTN_SECONDARY} onClick={onDone}>
           Cancel
         </button>
-        <button type="submit" className="btn bg-red-400 text-bg hover:bg-red-400/85">
+        <button type="submit" className="btn btn-danger">
           Unshare
         </button>
       </div>

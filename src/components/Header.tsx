@@ -1,54 +1,60 @@
-import { useRef } from 'react'
-import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { useAlbums } from '../data/AlbumsContext'
 import { MENU_ITEM_CLASS, POPOVER_CLASS, usePopoverAnchor } from './popover'
-import RankingMenu from './RankingMenu'
+
+export const SEARCH_INPUT_ID = 'album-search'
 
 export default function Header() {
-  const { state } = useAuth()
-  const { ranked, shortlist, current } = useAlbums()
-  const { pathname } = useLocation()
+  const { state, toSignUp } = useAuth()
+  const { ranked, shortlist } = useAlbums()
   const navigate = useNavigate()
   const tab = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-      isActive
-        ? 'bg-lime text-bg'
-        : 'text-muted hover:bg-surface-2 hover:text-fg'
+    `flex min-h-9 items-center rounded-lg px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime ${
+      isActive ? 'bg-lime text-bg' : 'text-muted hover:bg-surface-2 hover:text-fg'
     }`
+  const count = 'ml-1.5 text-xs tabular-nums opacity-70'
+
+  // "/" jumps to search from anywhere, unless you're typing.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return
+      const t = e.target as HTMLElement
+      if (t.closest('input, textarea, select, [contenteditable="true"], dialog')) return
+      e.preventDefault()
+      navigate('/')
+      requestAnimationFrame(() => document.getElementById(SEARCH_INPUT_ID)?.focus())
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [navigate])
 
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-bg/85 backdrop-blur">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
         <span className="hidden font-display text-2xl font-semibold leading-none sm:inline">LP Sortr</span>
-        <nav className="flex min-w-0 items-center gap-1">
-          <NavLink to="/" end className={tab}>Search</NavLink>
-          <span className="flex min-w-0 items-center">
-            <NavLink to="/ranking" className={(a) => `${tab(a)} flex min-w-0 items-center`} title={current?.name}>
-              <span className="max-w-[9rem] truncate">{current?.name ?? 'Ranking'}</span>
-              <span className="ml-1 text-xs opacity-60">{ranked.length}</span>
-            </NavLink>
-            <RankingMenu
-              label="Switch ranking list"
-              // Stay on the shortlist when switching from there; otherwise show the ranking.
-              onSelect={() => pathname !== '/shortlist' && navigate('/ranking')}
-              className="grid h-8 w-6 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-lime"
-            >
-              <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M4 6l4 4 4-4" />
-              </svg>
-            </RankingMenu>
-          </span>
+        <nav aria-label="Main" className="flex min-w-0 items-center gap-1">
+          <NavLink to="/" end className={tab} title="Search (press /)">
+            Search
+          </NavLink>
+          <NavLink to="/ranking" className={tab}>
+            Ranking <span className={count}>{ranked.length}</span>
+          </NavLink>
           <NavLink to="/shortlist" className={tab}>
-            Shortlist <span className="ml-1 text-xs opacity-60">{shortlist.length}</span>
+            Shortlist <span className={count}>{shortlist.length}</span>
           </NavLink>
         </nav>
         <AccountMenu />
       </div>
       {state.status === 'guest' && (
-        <div className="bg-lime-soft px-4 py-1.5 text-center text-xs text-lime">
-          You're trying it out — lists are saved in this browser only. Create an account to keep them.
-        </div>
+        <p className="border-t border-line bg-surface px-4 py-1.5 text-center text-xs text-muted">
+          You're trying it out, so your lists are saved in this browser only.{' '}
+          <button type="button" onClick={toSignUp} className="font-medium text-lime underline-offset-2 hover:underline">
+            Create an account
+          </button>{' '}
+          to keep them.
+        </p>
       )}
     </header>
   )
@@ -72,7 +78,7 @@ function AccountMenu() {
         aria-label={`Account: ${name}`}
         aria-haspopup="menu"
         title={name}
-        className="grid size-9 place-items-center rounded-full bg-lime-soft font-semibold text-lime ring-1 ring-lime/40 transition hover:bg-lime hover:text-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+        className="grid size-10 place-items-center rounded-full bg-surface-2 font-semibold text-fg ring-1 ring-line transition hover:ring-lime/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
       >
         {name.charAt(0).toUpperCase()}
       </button>
@@ -100,7 +106,7 @@ function AccountMenu() {
               <path d="M10 2h2.5A1.5 1.5 0 0 1 14 3.5v9a1.5 1.5 0 0 1-1.5 1.5H10M6.5 11.5 10 8 6.5 4.5M10 8H2" />
             )}
           </svg>
-          {member ? 'Log out' : 'Sign up / log in'}
+          {member ? 'Log out' : 'Log in or create account'}
         </button>
       </div>
     </div>
