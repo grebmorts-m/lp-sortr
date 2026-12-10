@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T16:25:08.139129+00:00",
+  "title": "Design System: LP Sortr",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#050212",
+        "tonalRamp": [
+          "#0b0a0f",
+          "#25242e",
+          "#42404f",
+          "#615e74",
+          "#827e9a",
+          "#a5a2b9",
+          "#c9c7d9",
+          "#eeedfa"
+        ]
+      },
+      "sleeve-navy": {
+        "role": "neutral",
+        "displayName": "Sleeve Navy",
+        "canonical": "#0f1d2e",
+        "tonalRamp": [
+          "#080b0f",
+          "#1f262d",
+          "#39434f",
+          "#556373",
+          "#738499",
+          "#98a7b8",
+          "#bfcad9",
+          "#e7eff9"
+        ]
+      },
+      "shelf-navy": {
+        "role": "neutral",
+        "displayName": "Shelf Navy",
+        "canonical": "#16283d",
+        "tonalRamp": [
+          "#080b10",
+          "#1e262f",
+          "#374351",
+          "#526377",
+          "#6f849e",
+          "#95a7bc",
+          "#bdcbdb",
+          "#e6f0fb"
+        ]
+      },
+      "phosphor-lime": {
+        "role": "primary",
+        "displayName": "Phosphor Lime",
+        "canonical": "#e6f9af",
+        "tonalRamp": [
+          "#0a0d03",
+          "#22280f",
+          "#3e471f",
+          "#5b6831",
+          "#7b8b46",
+          "#9fad75",
+          "#c4cfa5",
+          "#ebf3d5"
+        ]
+      },
+      "paper-white": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "#eef0f7",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#242527",
+          "#414245",
+          "#606166",
+          "#808288",
+          "#a3a5aa",
+          "#c8c9cd",
+          "#edeef1"
+        ]
+      },
+      "dust-grey": {
+        "role": "neutral",
+        "displayName": "Dust Grey",
+        "canonical": "#9aa3b5",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#22252b",
+          "#3d424c",
+          "#5b616f",
+          "#7a8394",
+          "#9ea5b4",
+          "#c4c9d5",
+          "#eaeff7"
+        ]
+      },
+      "shadow-grey": {
+        "role": "neutral",
+        "displayName": "Shadow Grey",
+        "canonical": "#8691a8",
+        "tonalRamp": [
+          "#090b0f",
+          "#22252d",
+          "#3d424e",
+          "#5a6172",
+          "#798297",
+          "#9da5b7",
+          "#c3c9d7",
+          "#eaeef8"
+        ]
+      },
+      "warning-red": {
+        "role": "status",
+        "displayName": "Warning Red",
+        "canonical": "#ff6467",
+        "tonalRamp": [
+          "#1b0303",
+          "#450e11",
+          "#751e23",
+          "#a83036",
+          "#dc454c",
+          "#f57a79",
+          "#ffaba7",
+          "#ffdad7"
+        ]
+      },
+      "warning-red-deep": {
+        "role": "status",
+        "displayName": "Warning Red Deep",
+        "canonical": "#e7000b",
+        "tonalRamp": [
+          "#1e0000",
+          "#4c0202",
+          "#7f0606",
+          "#b70d0e",
+          "#ef1f1c",
+          "#ff6c5c",
+          "#ffa393",
+          "#ffd6c9"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgb(255 255 255 / 0.08)"
+      },
+      "phosphor-wash": {
+        "role": "primary",
+        "displayName": "Phosphor Wash",
+        "canonical": "rgb(230 249 175 / 0.15)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Login wordmark only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles: ranking name, Shortlist, shared ranking title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Album title in the info drawer."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Inputs, row and card titles (weight 500)."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Artist/year lines, helper text, buttons, tabs."
+      },
+      "rank-numeral": {
+        "displayName": "Rank Numeral",
+        "purpose": "Ranking positions; lime for #1–3."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase section labels in drawers, dialogs, menus."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 12px 40px rgb(0 0 0 / 0.6)",
+        "purpose": "Popover menus, paired with a 30% lime ring."
+      },
+      {
+        "name": "modal",
+        "value": "0 25px 50px -12px rgb(0 0 0 / 0.25)",
+        "purpose": "Dialogs and the bottom-sheet drawer (Tailwind shadow-2xl)."
+      },
+      {
+        "name": "lifted",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "A ranking row while dragged (Tailwind shadow-lg), with a lime ring."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default hover/focus colour transitions (Tailwind transition)."
+      },
+      {
+        "name": "reveal",
+        "value": "200ms ease-out",
+        "purpose": "Accordion height, chevron rotation, drawer slide and scrim fade."
+      },
+      {
+        "name": "cover-fade",
+        "value": "300ms",
+        "purpose": "Cover art fades in over the disc placeholder once loaded."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action in a context: Rank, Listened → rank, Save, Log in.",
+      "html": "<button class=\"ds-btn-primary\">Listened → rank</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:8px;padding:6px 12px;font:500 0.875rem/1.25rem ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;background:#e6f9af;color:#050212;cursor:pointer;transition:background .15s}.ds-btn-primary:hover{background:rgb(230 249 175/.85)}.ds-btn-primary:focus-visible{outline:2px solid #e6f9af;outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary actions. Add the hairline ring when it must read as a button (Cancel, Info, Shortlist).",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4M12 8h.01\"/></svg>Info</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:8px;padding:6px 12px;font:500 0.875rem/1.25rem ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;background:transparent;color:#9aa3b5;box-shadow:inset 0 0 0 1px rgb(255 255 255/.08);cursor:pointer;transition:background .15s,color .15s}.ds-btn-ghost:hover{background:#16283d;color:#eef0f7}.ds-btn-ghost:focus-visible{outline:2px solid #e6f9af;outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Final confirmation of a destructive action only.",
+      "html": "<button class=\"ds-btn-danger\">Delete ranking</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;border:0;border-radius:8px;padding:6px 12px;font:500 0.875rem/1.25rem ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;background:#ff6467;color:#050212;cursor:pointer;transition:background .15s}.ds-btn-danger:hover{background:rgb(255 100 103/.85)}.ds-btn-danger:focus-visible{outline:2px solid #e6f9af;outline-offset:2px}"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text field on Sleeve Navy; focus turns the border lime with a soft lime ring.",
+      "html": "<input class=\"ds-input\" type=\"search\" placeholder=\"Search albums or artists…\">",
+      "css": ".ds-input{width:100%;box-sizing:border-box;border:1px solid rgb(255 255 255/.08);border-radius:8px;background:#0f1d2e;color:#eef0f7;padding:8px 12px;font:400 1rem/1.5rem ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}.ds-input::placeholder{color:#8691a8}.ds-input:focus{border-color:#e6f9af;box-shadow:0 0 0 2px rgb(230 249 175/.25)}"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "refersTo": "nav-tab",
+      "description": "Pill tabs with tabular counts; the active tab is filled lime.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-wordmark\">LP Sortr</span><a class=\"ds-tab\" href=\"#\">Search</a><a class=\"ds-tab ds-tab-active\" href=\"#\" aria-current=\"page\">All-time <span class=\"ds-count\">6</span></a><a class=\"ds-tab\" href=\"#\">Shortlist <span class=\"ds-count\">2</span></a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:4px;padding:12px 16px;background:rgb(5 2 18/.85);border-bottom:1px solid rgb(255 255 255/.08);backdrop-filter:blur(8px)}.ds-wordmark{font:600 1.5rem/1 Fraunces,Georgia,serif;color:#eef0f7;margin-right:12px}.ds-tab{border-radius:8px;padding:6px 12px;font:500 .875rem/1.25rem ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;color:#9aa3b5;text-decoration:none;transition:background .15s,color .15s}.ds-tab:hover{background:#16283d;color:#eef0f7}.ds-tab:focus-visible{outline:2px solid #e6f9af;outline-offset:2px}.ds-tab-active,.ds-tab-active:hover{background:#e6f9af;color:#050212}.ds-count{margin-left:4px;font-size:.75rem;opacity:.6;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Genre Chip",
+      "kind": "chip",
+      "refersTo": "chip-genre",
+      "description": "Genre tags in the album drawer.",
+      "html": "<span class=\"ds-chip\">art rock</span> <span class=\"ds-chip\">electronic</span>",
+      "css": ".ds-chip{display:inline-block;border-radius:9999px;padding:2px 10px;background:rgb(230 249 175/.15);color:#e6f9af;font:500 .75rem/1rem ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}"
+    },
+    {
+      "name": "Ranked Row",
+      "kind": "custom",
+      "refersTo": "album-row",
+      "description": "Signature: handle, tabular rank (lime for top 3), cover, title/meta, actions. Lifts with a lime ring only while dragged.",
+      "html": "<ol class=\"ds-rows\"><li class=\"ds-row\"><span class=\"ds-handle\">⠿</span><span class=\"ds-rank ds-rank-top\">1</span><span class=\"ds-cover\"><span class=\"ds-disc\"><span class=\"ds-dot\"></span></span></span><span class=\"ds-meta\"><span class=\"ds-title\">Kid A</span><span class=\"ds-sub\">Radiohead · 2000</span></span></li><li class=\"ds-row ds-row-drag\"><span class=\"ds-handle\">⠿</span><span class=\"ds-rank\">4</span><span class=\"ds-cover\"><span class=\"ds-disc\"><span class=\"ds-dot\"></span></span></span><span class=\"ds-meta\"><span class=\"ds-title\">Vespertine</span><span class=\"ds-sub\">Björk · 2001</span></span></li></ol>",
+      "css": ".ds-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.ds-row{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-radius:12px;background:#0f1d2e;box-shadow:0 0 0 1px rgb(255 255 255/.08);color:#eef0f7;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;transition:box-shadow .15s}.ds-row-drag{box-shadow:0 0 0 1px #e6f9af,0 10px 15px -3px rgb(0 0 0/.4)}.ds-handle{color:#9aa3b5;padding:0 4px;cursor:grab}.ds-rank{width:32px;text-align:right;font-weight:600;font-size:1.125rem;font-variant-numeric:tabular-nums;color:#8691a8}.ds-rank-top{color:#e6f9af}.ds-cover{width:56px;height:56px;flex-shrink:0;border-radius:6px;background:#16283d;display:grid;place-items:center}.ds-disc{width:75%;height:75%;border-radius:50%;background:#0f1d2e;box-shadow:0 0 0 1px rgb(255 255 255/.08);display:grid;place-items:center}.ds-dot{width:33%;height:33%;border-radius:50%;background:rgb(230 249 175/.8)}.ds-meta{display:flex;flex-direction:column;min-width:0}.ds-title{font-weight:500}.ds-sub{font-size:.875rem;color:#9aa3b5}"
+    },
+    {
+      "name": "Album Card",
+      "kind": "card",
+      "refersTo": "album-card",
+      "description": "Cover-grid card for search results and the shortlist.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-cover\"><span class=\"ds-card-disc\"><span class=\"ds-card-dot\"></span></span><span class=\"ds-badge\">Info</span></div><div><div class=\"ds-card-title\">In Rainbows</div><div class=\"ds-card-sub\">Radiohead · 2007</div></div><button class=\"ds-card-btn\">Listened → rank</button></div>",
+      "css": ".ds-card{width:200px;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:#0f1d2e;box-shadow:0 0 0 1px rgb(255 255 255/.08);color:#eef0f7;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif}.ds-card-cover{position:relative;aspect-ratio:1;border-radius:6px;background:#16283d;display:grid;place-items:center}.ds-card-disc{width:75%;height:75%;border-radius:50%;background:#0f1d2e;box-shadow:0 0 0 1px rgb(255 255 255/.08);display:grid;place-items:center}.ds-card-dot{width:33%;height:33%;border-radius:50%;background:rgb(230 249 175/.8)}.ds-badge{position:absolute;top:6px;right:6px;border-radius:9999px;padding:4px 10px;font-size:.75rem;font-weight:600;background:rgb(5 2 18/.65);backdrop-filter:blur(8px)}.ds-card-title{font-weight:500}.ds-card-sub{font-size:.875rem;color:#9aa3b5}.ds-card-btn{border:0;border-radius:8px;padding:6px 12px;font:500 .875rem/1.25rem inherit;background:#e6f9af;color:#050212;cursor:pointer}.ds-card-btn:hover{background:rgb(230 249 175/.85)}.ds-card-btn:focus-visible{outline:2px solid #e6f9af;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Lit Record Shelf",
+    "overview": "LP Sortr is a shelf of sleeves in a dark room, each lit from within. The page is near-black ink, the albums sit in rows on navy shelves, and the only strong colour comes from the cover art. One pale phosphor-lime light marks the thing that matters at that moment: the active list, the primary action, your top three, and the slot a new album is about to drop into. Everything else stays dim so the order of the shelf and the covers on it can be read at a glance.\n\nThe mood is calm and nocturnal. Chrome is low-contrast and compact, type is plain except for the Fraunces serif on the wordmark and page titles, and numbers are tabular so a ranked column lines up like a catalogue. Density is moderate: rows are tight enough to scan a long ranking, but every cover keeps room to be seen.\n\nThe system is dark-only (`color-scheme: dark`). There is no light theme, and one shouldn't be implied.",
+    "keyCharacteristics": [
+      "Near-black violet ink page, two navy tonal steps for surfaces, hairline white rings for edges.",
+      "One accent, Phosphor Lime, kept for the current, primary or top-ranked thing.",
+      "Fraunces serif for identity (wordmark, page and album titles); system sans for everything you operate.",
+      "Album covers are the only saturated colour on screen.",
+      "Flat at rest; shadows appear only on things that float or move."
+    ],
+    "rules": [
+      {
+        "name": "The One Lamp Rule",
+        "body": "Phosphor Lime marks only what is current, primary or top-ranked. If two lime things on one screen compete for attention, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Covers Carry Colour Rule",
+        "body": "No surface, illustration or gradient brings in a saturated hue. The cover art is the only colour that's allowed to be loud.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif Is a Signature Rule",
+        "body": "Fraunces is only for the wordmark and for titles that name something: a list, a page or an album. Never use it for buttons, body copy or data.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number that can line up (ranks, counts, track numbers and durations) uses tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lift Is for Motion Rule",
+        "body": "Surfaces are flat at rest. A shadow means \"this is above the page right now\": a dialog, a menu, or a row in your hand. Never add one for decoration.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep Phosphor Lime for the one current, primary or top-ranked thing on screen (The One Lamp Rule).",
+      "**Do** let covers lead. Show them square, at 6px radius, with the disc placeholder while they load and a 300ms fade-in.",
+      "**Do** build depth from Ink → Sleeve Navy → Shelf Navy plus Hairline rings. Use shadows only for menus, dialogs and dragged rows.",
+      "**Do** use tabular figures for every rank, count and duration.",
+      "**Do** keep controls compact (0.875rem, 6px 12px) and put the Fraunces serif only on names and titles."
+    ],
+    "donts": [
+      "**Don't** add another accent hue, a gradient or a saturated surface. The covers are the colour.",
+      "**Don't** give resting cards visible shadows, or add glow effects.",
+      "**Don't** use Fraunces for buttons, labels, body copy or numbers.",
+      "**Don't** add a light theme or light-mode leftovers. The system is dark-only.",
+      "**Don't** use Warning Red for anything except destructive actions and validation errors."
+    ]
+  }
+}

@@ -23,7 +23,7 @@ export default function Cover({
         <div className="absolute inset-0 grid place-items-center">
           {/* Vinyl placeholder */}
           <div className="grid size-3/4 place-items-center rounded-full bg-surface ring-1 ring-line">
-            <div className="size-1/3 rounded-full bg-lime/80" />
+            <div className={`size-1/3 rounded-full ${size === 'sm' ? 'bg-lime/60' : 'bg-lime/20 ring-1 ring-lime/30'}`} />
           </div>
         </div>
       ) : (

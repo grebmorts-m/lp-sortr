@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../data/supabase'
-import { clearGuestData, readGuestData } from '../data/localStore'
-import { importGuestData } from '../data/supabaseStore'
+import { friendlyError } from '../data/errors'
 
 const GUEST_FLAG = 'lp-sortr:guest'
+/** Set while signing up, so the new account picks up what was collected as a guest. */
+export const IMPORT_PENDING = 'lp-sortr:import-pending'
 const EMAIL_DOMAIN = 'users.lp-sortr.app'
 
 export type AuthState =
@@ -15,6 +16,10 @@ export type AuthState =
 
 interface AuthApi {
   state: AuthState
+  /** Which tab the login screen should open on. */
+  loginMode: 'login' | 'register'
+  /** Leave guest mode for the login screen, opened on "Create account". Guest lists stay for importing. */
+  toSignUp(): void
   signIn(username: string, password: string): Promise<void>
   signUp(username: string, password: string): Promise<void>
   tryAsGuest(): void
@@ -22,6 +27,9 @@ interface AuthApi {
 }
 
 const Ctx = createContext<AuthApi | null>(null)
+
+export const USERNAME = /^[a-z0-9_]{3,20}$/
+export const USERNAME_RULE = '3–20 characters: letters, digits or _'
 
 export function normalizeUsername(u: string) {
   return u.trim().toLowerCase()
@@ -33,6 +41,7 @@ const usernameOf = (s: Session) =>
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null)
   const [guest, setGuest] = useState(() => localStorage.getItem(GUEST_FLAG) === '1')
+  const [loginMode, setLoginMode] = useState<'login' | 'register'>('login')
 
   useEffect(() => {
     if (!supabase) return
@@ -58,28 +67,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return {
       state,
+      loginMode,
+      toSignUp() {
+        setLoginMode('register')
+        leaveGuest()
+      },
       async signIn(username, password) {
-        if (!supabase) throw new Error('Accounts are not configured on this deployment.')
+        if (!supabase) throw new Error("Accounts aren't set up on this site. Use “Just try it out” instead.")
         const { error } = await supabase.auth.signInWithPassword({ email: toEmail(username), password })
-        if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Wrong username or password.' : error.message)
+        if (error) {
+          if (error.message === 'Invalid login credentials') {
+            throw new Error("Wrong username or password. Passwords can't be reset by email, so if you're locked out, ask whoever runs this site.")
+          }
+          throw new Error(friendlyError(error, 'log you in'))
+        }
         leaveGuest()
       },
       async signUp(username, password) {
-        if (!supabase) throw new Error('Accounts are not configured on this deployment.')
+        if (!supabase) throw new Error("Accounts aren't set up on this site. Use “Just try it out” instead.")
         const name = normalizeUsername(username)
-        if (!/^[a-z0-9_]{3,20}$/.test(name)) throw new Error('Username: 3–20 characters, letters, digits or _.')
+        if (!USERNAME.test(name)) throw new Error(`Usernames need ${USERNAME_RULE}.`)
+        // Flag first: the new session switches the app over before this function returns.
+        localStorage.setItem(IMPORT_PENDING, '1')
         const { data, error } = await supabase.auth.signUp({
           email: toEmail(name),
           password,
           options: { data: { username: name } },
         })
-        if (error) throw new Error(/already registered/i.test(error.message) ? 'That username is taken.' : error.message)
-        if (!data.session) throw new Error('Sign-up needs "Confirm email" turned off in Supabase.')
-        // Carry over anything collected while trying the app out.
-        const local = readGuestData()
-        if (local.entries.length || local.rankings.length) {
-          await importGuestData(supabase, local.rankings, local.entries)
-          clearGuestData()
+        if (error || !data.session) {
+          localStorage.removeItem(IMPORT_PENDING)
+          if (error && /already registered/i.test(error.message)) throw new Error('That username is taken. Try another one.')
+          if (error && /password/i.test(error.message)) throw new Error(error.message)
+          if (!error) {
+            console.error('Sign-up returned no session: turn off "Confirm email" in Supabase.')
+            throw new Error("Accounts can't be created right now. Use “Just try it out” for now; your lists can move to an account later.")
+          }
+          throw new Error(friendlyError(error, 'create your account'))
         }
         leaveGuest()
       },
@@ -89,10 +112,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async signOut() {
         if (state.status === 'member' && supabase) await supabase.auth.signOut()
+        setLoginMode('login')
         leaveGuest()
       },
     }
-  }, [session, guest])
+  }, [session, guest, loginMode])
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>
 }

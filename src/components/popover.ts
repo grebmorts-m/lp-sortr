@@ -43,8 +43,44 @@ export function usePopoverAnchor(
   }, [anchorRef, popoverRef, align, width])
 }
 
-/** Shared look of the small popover menus. */
+/**
+ * Menu keyboard behaviour (WAI-ARIA menu pattern): on open, focus the checked item or the first;
+ * ↑/↓ move with wrap-around, Home/End jump, Tab closes. Esc and light-dismiss are native.
+ */
+export function useMenuKeys(menuRef: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const menu = menuRef.current
+    if (!menu) return
+    const items = () => [...menu.querySelectorAll<HTMLElement>('[role^=menuitem]:not([disabled]):not([aria-disabled=true])')]
+    const onToggle = (e: Event) => {
+      if ((e as ToggleEvent).newState !== 'open') return
+      const list = items()
+      ;(list.find((el) => el.getAttribute('aria-checked') === 'true') ?? list[0])?.focus()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      const list = items()
+      const i = list.indexOf(document.activeElement as HTMLElement)
+      let next: HTMLElement | undefined
+      if (e.key === 'ArrowDown') next = list[(i + 1) % list.length]
+      else if (e.key === 'ArrowUp') next = list[(i - 1 + list.length) % list.length]
+      else if (e.key === 'Home') next = list[0]
+      else if (e.key === 'End') next = list.at(-1)
+      else if (e.key === 'Tab') return menu.hidePopover()
+      if (!next) return
+      e.preventDefault()
+      next.focus()
+    }
+    menu.addEventListener('toggle', onToggle)
+    menu.addEventListener('keydown', onKey)
+    return () => {
+      menu.removeEventListener('toggle', onToggle)
+      menu.removeEventListener('keydown', onKey)
+    }
+  }, [menuRef])
+}
+
+/** Shared look of the small popover menus. Resets type, since menus are often opened from a heading. */
 export const POPOVER_CLASS =
-  'inset-auto m-0 overflow-visible rounded-xl bg-surface-2 p-1.5 text-fg shadow-[0_12px_40px_rgb(0_0_0/0.6)] ring-1 ring-lime/30'
+  'font-sans text-sm font-normal normal-case tracking-normal inset-auto m-0 overflow-visible rounded-xl bg-surface-2 p-1.5 text-fg shadow-[0_12px_40px_rgb(0_0_0/0.6)] ring-1 ring-lime/30'
 export const MENU_ITEM_CLASS =
-  'btn w-full justify-start gap-2 whitespace-nowrap px-3 py-2 text-fg hover:bg-lime hover:text-bg'
+  'btn w-full justify-start gap-2 whitespace-nowrap px-3 py-2 text-fg hover:bg-lime hover:text-bg focus-visible:bg-lime focus-visible:text-bg focus-visible:outline-none'
